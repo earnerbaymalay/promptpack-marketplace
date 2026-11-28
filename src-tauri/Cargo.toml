@@ -2,6 +2,7 @@
 name = "promptpack-marketplace"
 version = "0.1.0"
 edition = "2021"
+default-run = "promptpack-marketplace"
 
 [build-dependencies]
 tauri-build = { version = "2.0", features = [] }
@@ -13,7 +14,7 @@ tauri-plugin-fs = "2.0"
 tauri-plugin-opener = "2.0"
 tauri-plugin-shell = "2.0"
 tauri-plugin-store = "2.0"
-tauri-plugin-clipboard = "2.0"
+tauri-plugin-clipboard-manager = "2.0"
 tauri-plugin-notification = "2.0"
 tauri-plugin-global-shortcut = "2.0"
 serde = { version = "1.0", features = ["derive"] }

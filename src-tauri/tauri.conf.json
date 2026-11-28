@@ -32,8 +32,9 @@
     "shell": { "open": true },
     "store": null,
     "opener": null,
-    "clipboard": null,
-    "notification": null
+    "clipboard-manager": null,
+    "notification": null,
+    "global-shortcut": null
   },
   "bundle": {
     "icon": []

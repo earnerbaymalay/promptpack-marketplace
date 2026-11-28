@@ -33,9 +33,12 @@
     "store:allow-set",
     "store:allow-delete",
     "store:allow-clear",
-    "clipboard:allow-read-text",
-    "clipboard:allow-write-text",
+    "clipboard-manager:allow-read-text",
+    "clipboard-manager:allow-write-text",
     "notification:allow-show",
+    "global-shortcut:allow-is-registered",
+    "global-shortcut:allow-register",
+    "global-shortcut:allow-unregister",
     "opener:allow-open-url",
     "opener:allow-open-path"
   ]
