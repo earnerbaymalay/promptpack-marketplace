@@ -3,446 +3,410 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PromptPack Marketplace</title>
+  <title>PromptPack Marketplace — Signed Prompts, Local Eval & Checkout</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --void: #000000;
-      --void-elevated: #0a0a0a;
-      --void-card: #111111;
-      --void-border: #1a1a1a;
-      --fg: #fafafa;
-      --fg-muted: #a3a3a3;
-      --fg-subtle: #525252;
-      --accent: #d4a843;
-      --accent-glow: rgba(212, 168, 67, 0.15);
-      --accent-strong: #e8c56d;
-      --radius: 0;
-      --transition: 200ms cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: "Geist Mono", "JetBrains Mono", monospace;
-      background: var(--void);
-      color: var(--fg);
-      line-height: 1.6;
-      min-height: 100vh;
-      font-size: 13px;
-      -webkit-font-smoothing: antialiased;
-    }
-    #app { min-height: 100vh; display: flex; flex-direction: column; }
-    header { padding: 24px 32px; border-bottom: 1px solid var(--void-border); display: flex; align-items: center; justify-content: space-between; }
-    .logo { font-family: "Geist", sans-serif; font-weight: 800; font-size: 20px; letter-spacing: -0.03em; background: linear-gradient(135deg, var(--fg) 0%, var(--accent) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
-    nav { display: flex; gap: 8px; }
-    nav button { background: var(--void-card); border: 1px solid var(--void-border); padding: 8px 16px; color: var(--fg-muted); font-family: "Geist Mono", monospace; font-size: 12px; cursor: pointer; transition: all 200ms; }
-    nav button:hover, nav button.active { border-color: var(--accent); color: var(--accent); background: rgba(212,168,67,0.1); }
-    main { flex: 1; padding: 32px; max-width: 1200px; margin: 0 auto; width: 100%; }
-    .section { margin-bottom: 48px; }
-    .section-title { font-family: "Geist", sans-serif; font-weight: 700; font-size: 20px; margin-bottom: 24px; letter-spacing: -0.02em; }
-    .grid { display: grid; gap: 16px; }
-    .grid-4 { grid-template-columns: repeat(4, 1fr); }
-    .grid-3 { grid-template-columns: repeat(3, 1fr); }
-    .grid-2 { grid-template-columns: repeat(2, 1fr); }
-    @media (max-width: 900px) { .grid-4, .grid-3 { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 600px) { .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; } }
-    .pack-card { background: var(--void-card); border: 1px solid var(--void-border); padding: 24px; transition: all 200ms; position: relative; overflow: hidden; }
-    .pack-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(212,168,67,0.3), transparent); opacity: 0; transition: opacity 200ms; }
-    .pack-card:hover { border-color: rgba(212,168,67,0.3); transform: translateY(-4px); box-shadow: 0 0 40px rgba(212,168,67,0.08); }
-    .pack-card:hover::before { opacity: 1; }
-    .pack-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
-    .pack-name { font-family: "Geist", sans-serif; font-weight: 600; font-size: 15px; }
-    .pack-version { font-family: "Geist Mono", monospace; font-size: 11px; color: var(--fg-muted); background: var(--void-elevated); padding: 2px 8px; border: 1px solid var(--void-border); }
-    .pack-desc { color: var(--fg-muted); font-size: 13px; line-height: 1.6; margin-bottom: 16px; }
-    .pack-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-    .tag { font-family: "Geist Mono", monospace; font-size: 10px; padding: 3px 8px; border: 1px solid var(--void-border); color: var(--fg-muted); background: var(--void-card); }
-    .tag.active { border-color: var(--accent); color: var(--accent); background: rgba(212,168,67,0.1); }
-    .pack-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 16px; border-top: 1px solid var(--void-border); }
-    .pack-price { font-family: "Geist", sans-serif; font-weight: 600; font-size: 16px; color: var(--accent); }
-    .btn { font-family: "Geist Mono", monospace; font-size: 11px; font-weight: 500; padding: 8px 16px; border: 1px solid var(--void-border); background: var(--void-card); color: var(--fg-muted); cursor: pointer; transition: all 200ms; }
-    .btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(212,168,67,0.1); }
-    .btn.primary { border-color: var(--accent); color: var(--void); background: var(--accent); }
-    .btn.primary:hover { background: var(--accent-strong); }
-    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; visibility: hidden; transition: all 200ms; }
-    .modal.open { opacity: 1; visibility: visible; }
-    .modal-content { background: var(--void-card); border: 1px solid var(--void-border); padding: 32px; max-width: 600px; width: 90%; max-height: 90vh; overflow-y: auto; }
-    .form-group { margin-bottom: 20px; }
-    .form-label { display: block; font-family: "Geist Mono", monospace; font-size: 11px; color: var(--fg-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
-    .form-input { width: 100%; background: var(--void); border: 1px solid var(--void-border); color: var(--fg); padding: 12px 16px; font-family: "Geist Mono", monospace; font-size: 13px; }
-    .form-input:focus { outline: none; border-color: var(--accent); }
-    .eval-results { margin-top: 24px; }
-    .eval-card { background: var(--void-card); border: 1px solid var(--void-border); padding: 20px; margin-bottom: 12px; }
-    .eval-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-    .eval-model { font-family: "Geist Mono", monospace; font-size: 12px; color: var(--fg-muted); }
-    .eval-score { font-family: "Geist", sans-serif; font-weight: 600; font-size: 18px; color: var(--accent); }
-    .eval-details { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; font-size: 12px; }
-    .eval-detail { background: var(--void-elevated); padding: 12px; border: 1px solid var(--void-border); }
-    .eval-detail-label { color: var(--fg-subtle); font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
-    .eval-detail-value { color: var(--fg); font-weight: 500; }
-    @media (max-width: 900px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 600px) { .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; } header { padding: 16px 20px; } main { padding: 20px; } }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/styles.css">
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
   <div id="app">
-    <header>
-      <span class="logo">PromptPack Marketplace</span>
-      <nav>
-        <button class="active" data-tab="marketplace">Marketplace</button>
-        <button data-tab="eval">Eval Lab</button>
-        <button data-tab="create">Create Pack</button>
-        <button data-tab="settings">Settings</button>
-      </nav>
-    </header>
-    <main>
-      <section id="marketplace" class="section">
-        <header class="section-header">
-          <h2 class="section-title">MARKETPLACE</h2>
-          <span class="section-subtitle">Verified prompt packs • Local eval • Instant install</span>
-        </header>
-        <div class="grid grid-4" id="packs-grid">
-          <!-- Packs rendered here -->
+    <header class="app-header" role="banner">
+      <div class="header-top">
+        <div class="brand-wrap">
+          <div class="brand-mark" aria-hidden="true">PP</div>
+          <div>
+            <span class="logo">PromptPack Marketplace</span>
+            <span class="brand-sub">Ed25519 Signed Bundles • Local Ollama Eval • Stripe Checkout</span>
+          </div>
         </div>
+        <div class="telemetry-pills" aria-label="System status">
+          <span class="status-pill" id="runtime-badge">
+            <span class="status-dot lime"></span>
+            <span>Checking Runtime…</span>
+          </span>
+          <span class="status-pill" id="ollama-badge">
+            <span class="status-dot ok"></span>
+            <span>Ollama: localhost:11434</span>
+          </span>
+          <span class="status-pill" id="stripe-badge">
+            <span class="status-dot warn"></span>
+            <span>Stripe: Checking…</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="nav-bar">
+        <div class="nav-inner">
+          <nav class="nav-tabs" aria-label="Primary sections">
+            <button type="button" class="active" data-tab="marketplace">Marketplace &amp; Dropzone</button>
+            <button type="button" data-tab="eval">Local Eval Dashboard <span class="nav-count" id="nav-eval-count">0</span></button>
+            <button type="button" data-tab="library">Local Library <span class="nav-count" id="nav-library-count">0</span></button>
+            <button type="button" data-tab="create">Create &amp; Sign Pack</button>
+            <button type="button" data-tab="settings">Settings</button>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" role="main">
+      <!-- TAB 1: MARKETPLACE + DRAG & DROP ZONE -->
+      <section id="tab-marketplace" class="tab-panel active" aria-label="Marketplace and PromptPack Dropzone">
+        <div class="command-deck">
+          <!-- Drag-and-Drop .promptpack Zone -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Drag &amp; Drop <code class="inline-code">.promptpack</code> Verifier</h2>
+                <p class="panel-subtitle">Verify Ed25519 signature + SHA-256 pack ID, preview prompts/variables/evals &amp; import locally</p>
+              </div>
+              <span class="badge verified">Ed25519</span>
+            </div>
+
+            <div
+              id="drop-zone"
+              class="drop-zone"
+              tabindex="0"
+              role="button"
+              aria-label="Drop a .promptpack JSON file here or press Enter to browse"
+            >
+              <div class="drop-zone-title">Drop <code class="inline-code">.promptpack</code> bundle here</div>
+              <div class="drop-zone-hint">Verifies <code class="inline-code">sha256(metadata || prompt || eval)</code> signature before import</div>
+              <input type="file" id="pack-file-input" accept=".promptpack,.json,application/json" hidden>
+              <div class="drop-actions">
+                <button type="button" class="btn lime" id="browse-file-btn">Select .promptpack File</button>
+                <button type="button" class="btn" id="native-dialog-btn" style="display:none;">Native Dialog</button>
+                <button type="button" class="btn" id="sample-signed-btn">Verify Signed Seed Pack</button>
+                <button type="button" class="btn" id="sample-tampered-btn">Test Tampered Signature</button>
+              </div>
+            </div>
+
+            <div id="drop-inspector-summary"></div>
+          </div>
+
+          <!-- Latest Local Eval Telemetry Snapshot -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Local Eval Telemetry Snapshot</h2>
+                <p class="panel-subtitle">TTFT, TPOT, throughput (tok/s) &amp; LLM-judge quality against pack threshold</p>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn" id="jump-eval-btn">Full Dashboard →</button>
+              </div>
+            </div>
+            <div id="quick-eval-snapshot"></div>
+          </div>
+        </div>
+
+        <!-- Registry Marketplace Toolbar -->
+        <div class="toolbar">
+          <div class="filter-group">
+            <input
+              type="search"
+              id="pack-search"
+              class="search-input"
+              placeholder="Search packs, tags, OWASP, Rust, SQL…"
+              aria-label="Search prompt packs"
+            >
+            <button type="button" class="chip active" data-filter="all">All</button>
+            <button type="button" class="chip" data-filter="free">Free</button>
+            <button type="button" class="chip" data-filter="paid">Paid (Stripe)</button>
+            <button type="button" class="chip" data-filter="installed">In Library</button>
+          </div>
+          <div class="filter-group">
+            <select id="tag-filter-select" class="form-input" style="width:auto; min-width:150px;" aria-label="Filter by tag">
+              <option value="">All Tags</option>
+            </select>
+            <button type="button" class="btn" id="refresh-registry-btn">Refresh Index</button>
+          </div>
+        </div>
+
+        <div id="packs-grid" class="packs-grid" aria-live="polite"></div>
       </section>
 
-      <section id="eval" class="section" style="display:none;">
-        <header class="section-header">
-          <h2 class="section-title">EVAL LAB</h2>
-          <span class="section-subtitle">Run local A/B evals against your model fleet</span>
-        </header>
-        <div class="card" style="margin-bottom:24px;">
-          <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end;">
-            <div class="form-group" style="flex:1; min-width:200px;">
-              <label class="form-label">Pack</label>
-              <select class="form-input" id="eval-pack-select"></select>
+      <!-- TAB 2: LOCAL EVAL DASHBOARD -->
+      <section id="tab-eval" class="tab-panel" aria-label="Local Evaluation Dashboard">
+        <div class="panel-card" style="margin-bottom:18px;">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Local Eval Runner (Ollama + Judge Scoring)</h2>
+              <p class="panel-subtitle">Executes pack test cases on your local model, captures TTFT / TPOT / tok/s, and grades answers 0..1 against criteria</p>
             </div>
-            <div class="form-group" style="flex:1; min-width:200px;">
-              <label class="form-label">Model</label>
-              <select class="form-input" id="eval-model-select">
+            <span class="badge free" id="eval-pack-meta">Threshold: 0.70</span>
+          </div>
+
+          <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
+            <div class="form-group" style="flex:1.4; min-width:220px; margin-bottom:0;">
+              <label class="form-label" for="eval-pack-select">PromptPack Bundle</label>
+              <select id="eval-pack-select" class="form-input"></select>
+            </div>
+            <div class="form-group" style="flex:1; min-width:190px; margin-bottom:0;">
+              <label class="form-label" for="eval-model-select">Target Ollama Model</label>
+              <select id="eval-model-select" class="form-input">
                 <option value="qwen2.5-coder:1.5b">qwen2.5-coder:1.5b</option>
+                <option value="qwen3.5:2b">qwen3.5:2b</option>
                 <option value="qwen2.5:3b">qwen2.5:3b</option>
-                <option value="llama3.2-3b">llama3.2-3b</option>
+                <option value="llama3.2:3b">llama3.2:3b</option>
                 <option value="dolphin-phi">dolphin-phi</option>
+                <option value="__custom__">Custom model tag…</option>
               </select>
             </div>
-            <button class="btn primary" id="run-eval-btn">Run Eval</button>
+            <div class="form-group" id="eval-custom-model-wrap" style="flex:1; min-width:170px; margin-bottom:0; display:none;">
+              <label class="form-label" for="eval-custom-model">Custom Model Name</label>
+              <input type="text" id="eval-custom-model" class="form-input" placeholder="mistral:7b-instruct">
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn primary" id="run-eval-btn">Run Ollama Eval</button>
+              <button type="button" class="btn" id="simulate-eval-btn" title="Run deterministic local benchmark preview when Ollama is offline">Simulate Benchmark</button>
+            </div>
+          </div>
+          <div id="eval-runner-status" style="margin-top:10px; font-size:11px; color:var(--fg-muted);"></div>
+        </div>
+
+        <!-- 6 KPI Metric Cards -->
+        <div id="eval-kpi-panel" class="kpi-grid"></div>
+
+        <!-- Per-Case Breakdown + Run History -->
+        <div class="eval-layout">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title" id="eval-active-title">Per-Test-Case Pass / Fail Breakdown</h3>
+                <p class="panel-subtitle">Individual TTFT, TPOT, tok/s, token counts, judge score vs threshold &amp; model output</p>
+              </div>
+            </div>
+            <div id="eval-cases-list"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Eval Run History</h3>
+                <p class="panel-subtitle">Persisted runs (<code class="inline-code">evals.jsonl</code> &amp; session store)</p>
+              </div>
+              <button type="button" class="btn" id="refresh-history-btn">Reload</button>
+            </div>
+            <div class="form-group">
+              <select id="eval-history-filter" class="form-input" aria-label="Filter eval history by pack">
+                <option value="">All Evaluated Packs</option>
+              </select>
+            </div>
+            <div id="eval-history-list"></div>
           </div>
         </div>
-        <div class="eval-results" id="eval-results"></div>
       </section>
 
-      <section id="create" class="section" style="display:none;">
-        <header class="section-header">
-          <h2 class="section-title">CREATE PACK</h2>
-          <span class="section-subtitle">Package your prompts with signature</span>
-        </header>
-        <div class="card">
-          <div class="form-group">
-            <label class="form-label">Pack Name</label>
-            <input type="text" class="form-input" id="create-name" placeholder="my-awesome-prompt">
+      <!-- TAB 3: LOCAL LIBRARY -->
+      <section id="tab-library" class="tab-panel" aria-label="Installed Local PromptPack Library">
+        <div class="panel-card" style="margin-bottom:18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <div>
+            <h2 class="panel-title">Local PromptPack Library</h2>
+            <p class="panel-subtitle">Verified bundles stored locally for offline inspection, template rendering, and model evaluation</p>
           </div>
-          <div class="form-group">
-            <label class="form-label">Description</label>
-            <textarea class="form-input" id="create-desc" rows="3" placeholder="What does this pack do?"></textarea>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn lime" id="library-import-btn">Import .promptpack File</button>
+            <button type="button" class="btn" id="library-refresh-btn">Sync Installed Packs</button>
           </div>
-          <div class="form-group">
-            <label class="form-label">System Prompt</label>
-            <textarea class="form-input" id="create-system" rows="4" placeholder="You are an expert..."></textarea>
+        </div>
+        <div id="library-grid" class="packs-grid"></div>
+      </section>
+
+      <!-- TAB 4: CREATE & SIGN PACK -->
+      <section id="tab-create" class="tab-panel" aria-label="Create and Sign PromptPack">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Create &amp; Cryptographically Sign <code class="inline-code">.promptpack</code></h2>
+              <p class="panel-subtitle">Signs metadata, prompt template, variables, and eval suite with an Ed25519 32-byte private seed</p>
+            </div>
+            <span class="badge verified">sign_pack • Ed25519</span>
           </div>
-          <div class="form-group">
-            <label class="form-label">User Template (use {variable} for interpolation)</label>
-            <textarea class="form-input" id="create-template" rows="3" placeholder="Analyze {code} for security issues"></textarea>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="create-name">Pack Name</label>
+              <input type="text" id="create-name" class="form-input" placeholder="Rust Async Audit">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="create-version">Semantic Version</label>
+              <input type="text" id="create-version" class="form-input" value="1.0.0">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="create-author">Author Handle</label>
+              <input type="text" id="create-author" class="form-input" value="earnerbaymalay">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="create-tags">Tags (comma-separated)</label>
+              <input type="text" id="create-tags" class="form-input" value="rust, async, security">
+            </div>
           </div>
+
           <div class="form-group">
-            <label class="form-label">Private Key (hex, 32 bytes)</label>
-            <input type="text" class="form-input" id="create-privkey" placeholder="ed25519 private key hex">
+            <label class="form-label" for="create-desc">Description</label>
+            <input type="text" id="create-desc" class="form-input" placeholder="Concise description of what this prompt pack solves">
           </div>
-          <button class="btn primary" id="create-pack-btn">Create & Sign Pack</button>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="create-system">System Prompt</label>
+              <textarea id="create-system" class="form-input" rows="4" placeholder="You are a principal Rust systems engineer..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="create-template">User Template (<code class="inline-code">{variable}</code> placeholders auto-detected)</label>
+              <textarea id="create-template" class="form-input" rows="4" placeholder="Audit this {language} snippet for {focus}:&#10;&#10;{code}"></textarea>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="create-case-name">Initial Eval Test Case Name</label>
+              <input type="text" id="create-case-name" class="form-input" value="smoke-test-1">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="create-case-criteria">Judge Criteria (comma-separated)</label>
+              <input type="text" id="create-case-criteria" class="form-input" value="identifies root cause, provides concrete code fix">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="create-judge">Judge Model</label>
+              <input type="text" id="create-judge" class="form-input" value="qwen2.5-coder:1.5b">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="create-threshold">Pass Threshold (0.0 – 1.0)</label>
+              <input type="number" id="create-threshold" class="form-input" min="0.1" max="1.0" step="0.05" value="0.75">
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="create-privkey">Ed25519 Private Key Seed (64 hex chars / 32 bytes — stays local)</label>
+              <div style="display:flex; gap:8px;">
+                <input type="password" id="create-privkey" class="form-input" placeholder="64-character hex seed">
+                <button type="button" class="btn" id="gen-privkey-btn">Generate Seed</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="create-price">Optional Marketplace Price (USD, 0 = Free)</label>
+              <input type="number" id="create-price" class="form-input" min="0" step="0.01" value="0">
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn primary" id="create-pack-btn">Create, Sign &amp; Import Pack</button>
+            <button type="button" class="btn" id="submit-registry-btn" disabled>Submit Signed Pack to Registry</button>
+          </div>
+
+          <div id="created-pack-output" style="margin-top:16px;"></div>
         </div>
       </section>
 
-      <section id="settings" class="section" style="display:none;">
-        <header class="section-header">
-          <h2 class="section-title">SETTINGS</h2>
-          <span class="section-subtitle">Ollama • Registry • Stripe</span>
-        </header>
-        <div class="grid grid-2">
-          <div class="card">
-            <div class="form-group">
-              <label class="form-label">Ollama URL</label>
-              <input type="text" class="form-input" id="setting-ollama" value="http://localhost:11434">
+      <!-- TAB 5: SETTINGS -->
+      <section id="tab-settings" class="tab-panel" aria-label="Application Settings">
+        <div class="form-grid-2">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Local Inference (Ollama / palexus-brain)</h2>
+                <p class="panel-subtitle">Synced with Tauri <code class="inline-code">AppConfig</code> state</p>
+              </div>
             </div>
             <div class="form-group">
-              <label class="form-label">Default Model</label>
-              <input type="text" class="form-input" id="setting-model" value="qwen2.5-coder:1.5b">
+              <label class="form-label" for="setting-ollama-url">Ollama Base URL</label>
+              <input type="text" id="setting-ollama-url" class="form-input" placeholder="http://localhost:11434">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setting-default-model">Default Evaluation Model</label>
+              <input type="text" id="setting-default-model" class="form-input" placeholder="qwen2.5-coder:1.5b">
+            </div>
+            <button type="button" class="btn primary" id="save-ollama-btn">Save Inference Settings</button>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Registry &amp; Pack Directory Watcher</h2>
+                <p class="panel-subtitle">GitHub Pages index URL &amp; local hot-reload watcher</p>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setting-registry-url">Registry Index URL</label>
+              <input type="text" id="setting-registry-url" class="form-input" placeholder="https://earnerbaymalay.github.io/promptpack-index/index.json">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setting-watch-dir">Watch Local Packs Directory (<code class="inline-code">watch_packs_dir</code>)</label>
+              <div style="display:flex; gap:8px;">
+                <input type="text" id="setting-watch-dir" class="form-input" value="./packs">
+                <button type="button" class="btn" id="watch-dir-btn">Watch</button>
+              </div>
+            </div>
+            <button type="button" class="btn primary" id="save-registry-btn">Save Registry URL</button>
+          </div>
+        </div>
+
+        <div class="panel-card" style="margin-top:16px;">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Stripe Checkout &amp; Paid Pack Delivery Keys</h2>
+              <p class="panel-subtitle">Used by <code class="inline-code">create_checkout_session</code> &amp; <code class="inline-code">handle_stripe_webhook</code> for paid PromptPacks</p>
+            </div>
+            <span class="badge warn" id="stripe-config-status">Not Configured</span>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="setting-stripe-pk">Stripe Publishable Key</label>
+              <input type="text" id="setting-stripe-pk" class="form-input" placeholder="pk_test_...">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="setting-stripe-sk">Stripe Secret Key (Tauri backend state only)</label>
+              <input type="password" id="setting-stripe-sk" class="form-input" placeholder="sk_test_...">
             </div>
           </div>
-          <div class="card">
-            <div class="form-group">
-              <label class="form-label">Registry URL</label>
-              <input type="text" class="form-input" id="setting-registry" value="https://earnerbaymalay.github.io/promptpack-index/index.json">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Stripe Publishable Key</label>
-              <input type="text" class="form-input" id="setting-stripe" placeholder="pk_test_...">
-            </div>
+          <div class="form-group">
+            <label class="form-label" for="setting-stripe-whsec">Stripe Webhook Signing Secret (<code class="inline-code">whsec_...</code>)</label>
+            <input type="password" id="setting-stripe-whsec" class="form-input" placeholder="whsec_...">
           </div>
+          <button type="button" class="btn stripe" id="save-stripe-btn">Save Stripe Configuration</button>
         </div>
       </section>
     </main>
+
+    <footer class="app-footer" role="contentinfo">
+      PromptPack Marketplace v0.1.0 • Local-First Ed25519 Verification • Ollama TTFT/TPOT Eval Runner • Stripe Paid Pack Checkout
+    </footer>
   </div>
 
-  <script type="module">
-    import { invoke } from '@tauri-apps/api/core';
-    import { open } from '@tauri-apps/plugin-dialog';
-    import { readTextFile, writeTextFile, BaseDirectory } from '@tauri-apps/plugin-fs';
-
-    // State
-    let packs = [];
-    let currentTab = 'marketplace';
-
-    // DOM Elements
-    const tabs = document.querySelectorAll('nav button');
-    const sections = document.querySelectorAll('main section');
-    const packsGrid = document.getElementById('packs-grid');
-    const evalPackSelect = document.getElementById('eval-pack-select');
-    const evalModelSelect = document.getElementById('eval-model-select');
-    const runEvalBtn = document.getElementById('run-eval-btn');
-    const evalResults = document.getElementById('eval-results');
-    const createName = document.getElementById('create-name');
-    const createDesc = document.getElementById('create-desc');
-    const createSystem = document.getElementById('create-system');
-    const createTemplate = document.getElementById('create-template');
-    const createPrivkey = document.getElementById('create-privkey');
-    const createPackBtn = document.getElementById('create-pack-btn');
-    const settingOllama = document.getElementById('setting-ollama');
-    const settingModel = document.getElementById('setting-model');
-    const settingRegistry = document.getElementById('setting-registry');
-    const settingStripe = document.getElementById('setting-stripe');
-    const runEvalBtnEl = document.getElementById('run-eval-btn');
-
-    // Tab switching
-    tabs.forEach(tab => {
-      tab.addEventListener('click', () => {
-        tabs.forEach(t => t.classList.remove('active'));
-        tab.classList.add('active');
-        sections.forEach(s => s.style.display = 'none');
-        document.getElementById(tab.dataset.tab).style.display = 'block';
-        currentTab = tab.dataset.tab;
-        if (currentTab === 'marketplace') loadPacks();
-        if (currentTab === 'eval') loadEvalPacks();
-      });
-    });
-
-    // Load packs from registry
-    async function loadPacks() {
-      try {
-        const index = await invoke('fetch_index');
-        packs = index.packs || [];
-        renderPacks(packs);
-        updateEvalPackSelect(packs);
-      } catch (e) {
-        console.error('Failed to load packs:', e);
-        packsGrid.innerHTML = '<p style="color:var(--fg-muted); text-align:center; padding:48px;">Failed to load packs. Check registry URL in settings.</p>';
-      }
-    }
-
-    function renderPacks(packs) {
-      const grid = document.getElementById('packs-grid');
-      if (packs.length === 0) {
-        grid.innerHTML = '<p style="color:var(--fg-muted); text-align:center; padding:48px; grid-column:1/-1;">No packs found. Create your first pack!</p>';
-        return;
-      }
-      grid.innerHTML = packs.map(pack => `
-        <div class="pack-card">
-          <div class="pack-header">
-            <span class="pack-name">${escapeHtml(pack.name)}</span>
-            <span class="pack-version">v${escapeHtml(pack.version)}</span>
-          </div>
-          <p class="pack-desc">${escapeHtml(pack.description)}</p>
-          <div class="pack-meta">
-            ${pack.tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('')}
-          </div>
-          <div class="pack-footer">
-            <span class="pack-price">${pack.price_usd ? '$' + pack.price_usd : 'Free'}</span>
-            <button class="btn primary" onclick="installPack('${pack.id}')">Install</button>
-          </div>
+  <!-- MODAL 1: PACK INSPECTOR & VARIABLE PLAYGROUND -->
+  <div id="inspector-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="inspector-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 class="panel-title" id="inspector-modal-title">PromptPack Inspector</h2>
+          <p class="panel-subtitle" id="inspector-modal-sub">Cryptographic signature &amp; structure preview</p>
         </div>
-      `).join('');
-    }
+        <button type="button" class="btn" id="close-inspector-btn">Close ✕</button>
+      </div>
+      <div id="inspector-modal-body"></div>
+    </div>
+  </div>
 
-    function updateEvalPackSelect(packs) {
-      evalPackSelect.innerHTML = packs.map(p => `<option value="${p.id}">${p.name} (v${p.version})</option>`).join('');
-    }
-
-    async function loadEvalPacks() {
-      try {
-        const index = await invoke('fetch_index');
-        updateEvalPackSelect(index.packs || []);
-      } catch (e) {
-        console.error('Failed to load eval packs:', e);
-      }
-    }
-
-    // Run eval
-    runEvalBtnEl.addEventListener('click', async () => {
-      const packId = evalPackSelect.value;
-      const model = evalModelSelect.value;
-      if (!packId) return alert('Select a pack first');
-
-      runEvalBtnEl.disabled = true;
-      runEvalBtnEl.textContent = 'Running...';
-
-      try {
-        // First download the pack to get test cases
-        const packJson = await invoke('download_pack', { packId });
-        const pack = JSON.parse(packJson);
-        
-        const testCases = pack.eval?.test_cases || [];
-        if (testCases.length === 0) {
-          alert('No test cases defined in this pack');
-          return;
-        }
-
-        const summary = await invoke('run_eval', { packId, model, testCases });
-        renderEvalResults(summary);
-      } catch (e) {
-        console.error('Eval failed:', e);
-        alert('Eval failed: ' + e);
-      } finally {
-        runEvalBtnEl.disabled = false;
-        runEvalBtnEl.textContent = 'Run Eval';
-      }
-    });
-
-    function renderEvalResults(summary) {
-      const container = document.getElementById('eval-results');
-      container.innerHTML = `
-        <h3 style="margin-bottom:16px; font-family:Geist,sans-serif; font-weight:600;">Eval Results • ${summary.model}</h3>
-        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px;">
-          <div class="eval-detail"><div class="eval-detail-label">Total Cases</div><div class="eval-detail-value">${summary.total_cases}</div></div>
-          <div class="eval-detail"><div class="eval-detail-label">Passed</div><div class="eval-detail-value" style="color:#22c55e;">${summary.passed}</div></div>
-          <div class="eval-detail"><div class="eval-detail-label">Failed</div><div class="eval-detail-value" style="color:#dc2626;">${summary.failed}</div></div>
-          <div class="eval-detail"><div class="eval-detail-label">Overall Score</div><div class="eval-detail-value" style="color:var(--accent);">${(summary.overall_score * 100).toFixed(1)}%</div></div>
+  <!-- MODAL 2: STRIPE CHECKOUT & LICENSE VERIFICATION -->
+  <div id="checkout-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="checkout-modal-title">
+    <div class="modal-dialog" style="max-width:640px;">
+      <div class="modal-header">
+        <div>
+          <h2 class="panel-title" id="checkout-modal-title">Purchase Signed PromptPack</h2>
+          <p class="panel-subtitle" id="checkout-modal-sub">Stripe Checkout session &amp; HMAC download token verification</p>
         </div>
-        <div class="eval-results">
-          ${summary.details.map(d => `
-            <div class="eval-card">
-              <div class="eval-header">
-                <span class="eval-model">${d.test_case}</span>
-                <span class="eval-score" style="color:${d.passed ? '#22c55e' : '#dc2626'}">${(d.quality_score * 100).toFixed(1)}%</span>
-              </div>
-              <div class="eval-details">
-                <div class="eval-detail"><div class="eval-detail-label">Latency</div><div class="eval-detail-value">${d.latency_ms}ms</div></div>
-                <div class="eval-detail"><div class="eval-detail-label">Tokens In/Out</div><div class="eval-detail-value">${d.tokens_in}/${d.tokens_out}</div></div>
-                <div class="eval-detail"><div class="eval-detail-label">Cost</div><div class="eval-detail-value">$${d.cost_usd.toFixed(6)}</div></div>
-                <div class="eval-detail"><div class="eval-detail-label">Tokens/sec</div><div class="eval-detail-value">${d.metrics?.tokens_per_sec?.toFixed(1) || 0}</div></div>
-              </div>
-              <details style="margin-top:12px;">
-                <summary style="color:var(--fg-muted); cursor:pointer;">Output</summary>
-                <pre style="margin-top:8px; font-family:inherit; font-size:11px; white-space:pre-wrap; background:var(--void-elevated); padding:12px; border:1px solid var(--void-border);">${escapeHtml(d.output)}</pre>
-              </details>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
+        <button type="button" class="btn" id="close-checkout-btn">Close ✕</button>
+      </div>
+      <div id="checkout-modal-body"></div>
+    </div>
+  </div>
 
-    // Create pack
-    createPackBtn.addEventListener('click', async () => {
-      const metadata = {
-        name: createName.value,
-        version: '1.0.0',
-        author: 'earnerbaymalay',
-        description: createDesc.value,
-        tags: ['prompt', 'local'],
-        license: 'MIT',
-        homepage: '',
-        repository: '',
-      };
-      const prompt = {
-        system: createSystem.value,
-        user_template: createTemplate.value,
-        few_shot: [],
-        variables: {},
-      };
-      const evalConfig = {
-        test_cases: [],
-        metrics: [{ name: 'quality', weight: 1.0, threshold: 0.7 }],
-        judge_model: 'qwen2.5-coder:1.5b',
-        threshold: 0.7,
-      };
-      const privateKey = createPrivkey.value;
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-      if (!metadata.name || !prompt.system || !prompt.user_template || !privateKey) {
-        alert('Fill all required fields');
-        return;
-      }
-
-      try {
-        const packJson = await invoke('create_pack', { metadata, prompt, eval: evalConfig, privateKeyHex: privateKey });
-        // Save to file
-        const fileName = `${metadata.name.toLowerCase().replace(/\s+/g, '-')}.promptpack`;
-        await invoke('writeTextFile', { path: fileName, contents: packJson });
-        alert('Pack created: ' + fileName);
-      } catch (e) {
-        alert('Failed to create pack: ' + e);
-      }
-    });
-
-    // Settings
-    async function loadSettings() {
-      try {
-        const config = await invoke('get_config');
-        settingOllama.value = config.ollama_url;
-        settingModel.value = config.default_model;
-        settingRegistry.value = config.registry_url;
-        settingStripe.value = config.stripe_publishable_key || '';
-      } catch (e) {
-        console.error('Failed to load settings:', e);
-      }
-    }
-
-    settingOllama.addEventListener('blur', saveSettings);
-    settingModel.addEventListener('blur', saveSettings);
-    settingRegistry.addEventListener('blur', saveSettings);
-    settingStripe.addEventListener('blur', saveSettings);
-
-    async function saveSettings() {
-      const config = {
-        ollama_url: settingOllama.value,
-        default_model: settingModel.value,
-        registry_url: settingRegistry.value,
-        stripe_publishable_key: settingStripe.value || null,
-      };
-      await invoke('set_config', { config });
-    }
-
-    // Utils
-    function escapeHtml(text) {
-      const div = document.createElement('div');
-      div.textContent = text;
-      return div.innerHTML;
-    }
-
-    // Install pack (placeholder)
-    window.installPack = async (packId) => {
-      try {
-        const packJson = await invoke('download_pack', { packId });
-        const fileName = `${packId}.promptpack`;
-        await invoke('writeTextFile', { path: fileName, contents: packJson });
-        alert('Installed: ' + fileName);
-      } catch (e) {
-        alert('Install failed: ' + e);
-      }
-    };
-
-    // Init
-    document.addEventListener('DOMContentLoaded', async () => {
-      await loadSettings();
-      await loadPacks();
-    });
-  </script>
+  <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
