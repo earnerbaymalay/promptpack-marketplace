@@ -1,0 +1,8 @@
+# Copy to .dev.vars for local `wrangler dev` (never commit real secrets).
+# In production, set these via `wrangler secret put <NAME>`.
+STRIPE_SECRET_KEY=sk_test_replace_me
+STRIPE_WEBHOOK_SECRET=whsec_replace_me
+DOWNLOAD_SIGNING_SECRET=replace_with_32_byte_random_hex
+R2_ACCOUNT_ID=replace_with_cloudflare_account_id
+R2_ACCESS_KEY_ID=replace_with_r2_access_key_id
+R2_SECRET_ACCESS_KEY=replace_with_r2_secret_access_key

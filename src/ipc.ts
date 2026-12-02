@@ -691,6 +691,19 @@ export async function downloadPaidPackSecure(
   downloadToken: string,
   entry?: PackIndexEntry,
 ): Promise<string> {
+  const cfg = await getAppConfig();
+  const baseUrl = cfg.fulfillment_api_url?.replace(/\/+$/, '');
+  if (baseUrl && downloadToken) {
+    const resp = await fetch(
+      `${baseUrl}/api/download/stream?pack_id=${encodeURIComponent(packId)}&token=${encodeURIComponent(downloadToken)}`,
+      { cache: 'no-store' },
+    );
+    if (resp.ok) {
+      return await resp.text();
+    }
+    throw new Error(`Fulfillment download failed (${resp.status}): ${await resp.text().catch(() => resp.statusText)}`);
+  }
+
   if (isTauriRuntime()) {
     return await invoke<string>('download_pack_secure', {
       packId,
