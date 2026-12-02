@@ -348,26 +348,22 @@
         <div class="panel-card" style="margin-top:16px;">
           <div class="panel-header">
             <div>
-              <h2 class="panel-title">Stripe Checkout &amp; Paid Pack Delivery Keys</h2>
-              <p class="panel-subtitle">Used by <code class="inline-code">create_checkout_session</code> &amp; <code class="inline-code">handle_stripe_webhook</code> for paid PromptPacks</p>
+              <h2 class="panel-title">Stripe Fulfillment &amp; Paid Pack Delivery</h2>
+              <p class="panel-subtitle">Checkout sessions &amp; webhooks run server-side on your Cloudflare Fulfillment Worker (no secret keys stored in client)</p>
             </div>
             <span class="badge warn" id="stripe-config-status">Not Configured</span>
           </div>
           <div class="form-grid-2">
             <div class="form-group">
-              <label class="form-label" for="setting-stripe-pk">Stripe Publishable Key</label>
-              <input type="text" id="setting-stripe-pk" class="form-input" placeholder="pk_test_...">
+              <label class="form-label" for="setting-fulfillment-url">Fulfillment Worker URL</label>
+              <input type="url" id="setting-fulfillment-url" class="form-input" placeholder="https://fulfillment.palexus.dev">
             </div>
             <div class="form-group">
-              <label class="form-label" for="setting-stripe-sk">Stripe Secret Key (Tauri backend state only)</label>
-              <input type="password" id="setting-stripe-sk" class="form-input" placeholder="sk_test_...">
+              <label class="form-label" for="setting-stripe-pk">Stripe Publishable Key (optional)</label>
+              <input type="text" id="setting-stripe-pk" class="form-input" placeholder="pk_test_...">
             </div>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="setting-stripe-whsec">Stripe Webhook Signing Secret (<code class="inline-code">whsec_...</code>)</label>
-            <input type="password" id="setting-stripe-whsec" class="form-input" placeholder="whsec_...">
-          </div>
-          <button type="button" class="btn stripe" id="save-stripe-btn">Save Stripe Configuration</button>
+          <button type="button" class="btn stripe" id="save-stripe-btn">Save Fulfillment Configuration</button>
         </div>
       </section>
     </main>

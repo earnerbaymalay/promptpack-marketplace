@@ -134,8 +134,7 @@ export interface AppConfig {
   default_model: string;
   temperature: number;
   stripe_publishable_key: string | null;
-  stripe_secret_key: string | null;
-  stripe_webhook_secret: string | null;
+  fulfillment_api_url: string | null;
   registry_url: string;
 }
 

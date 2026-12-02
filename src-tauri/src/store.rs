@@ -1,7 +1,6 @@
 use crate::eval::EvalSummary;
 use crate::pack::PromptPack;
 use crate::{AppConfig, SharedState};
-use anyhow::{Context, Result as AnyhowResult};
 use base64::Engine;
 use serde::{Deserialize, Serialize};
 use std::io::{BufRead, Write};
@@ -13,6 +12,22 @@ pub async fn get_config(state: State<'_, SharedState<AppConfig>>) -> Result<AppC
     Ok(state.read().await.clone())
 }
 
+pub fn apply_config_update(config: &mut AppConfig, key: &str, value: String) -> Result<(), String> {
+    match key {
+        "ollama_url" => config.ollama_url = value,
+        "default_model" => config.default_model = value,
+        "registry_url" => config.registry_url = value,
+        "stripe_publishable_key" => {
+            config.stripe_publishable_key = if value.is_empty() { None } else { Some(value) };
+        }
+        "fulfillment_api_url" => {
+            config.fulfillment_api_url = if value.is_empty() { None } else { Some(value) };
+        }
+        _ => return Err(format!("Unknown config key: {}", key)),
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn set_config(
     state: State<'_, SharedState<AppConfig>>,
@@ -20,16 +35,7 @@ pub async fn set_config(
     value: String,
 ) -> Result<(), String> {
     let mut config = state.write().await;
-    match key.as_str() {
-        "ollama_url" => config.ollama_url = value,
-        "ollama_timeout" => config.default_model = value, // repurposing for simplicity
-        "registry_url" => config.registry_url = value,
-        "stripe_publishable_key" => config.stripe_publishable_key = Some(value),
-        "stripe_secret_key" => config.stripe_secret_key = Some(value),
-        "stripe_webhook_secret" => config.stripe_webhook_secret = Some(value),
-        _ => return Err(format!("Unknown config key: {}", key)),
-    }
-    Ok(())
+    apply_config_update(&mut config, &key, value)
 }
 
 /// Pack info for the UI
@@ -47,22 +53,26 @@ pub struct PackInfo {
 
 /// Packs directory: `<palexus-brain data dir>/promptpack/packs/`
 fn packs_dir() -> PathBuf {
-    let dir = std::env::var_os("PROMPTPACK_DATA_DIR").map(PathBuf::from).unwrap_or_else(|| {
-        palexus_brain_schema::BrainConfig::data_dir()
-            .unwrap_or_else(|_| PathBuf::from("."))
-            .join("promptpack")
-    });
+    let dir = std::env::var_os("PROMPTPACK_DATA_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            palexus_brain_schema::BrainConfig::data_dir()
+                .unwrap_or_else(|_| PathBuf::from("."))
+                .join("promptpack")
+        });
     dir.join("packs")
 }
 
 /// `<palexus-brain data dir>/promptpack/evals.jsonl`, one EvalSummary per line.
 /// Override with PROMPTPACK_DATA_DIR.
 fn evals_path() -> PathBuf {
-    let dir = std::env::var_os("PROMPTPACK_DATA_DIR").map(PathBuf::from).unwrap_or_else(|| {
-        palexus_brain_schema::BrainConfig::data_dir()
-            .unwrap_or_else(|_| PathBuf::from("."))
-            .join("promptpack")
-    });
+    let dir = std::env::var_os("PROMPTPACK_DATA_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            palexus_brain_schema::BrainConfig::data_dir()
+                .unwrap_or_else(|_| PathBuf::from("."))
+                .join("promptpack")
+        });
     dir.join("evals.jsonl")
 }
 
@@ -71,7 +81,10 @@ pub fn append_eval(summary: &EvalSummary) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    let mut file = std::fs::OpenOptions::new().create(true).append(true).open(path)?;
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)?;
     writeln!(file, "{}", serde_json::to_string(summary)?)
 }
 
@@ -104,13 +117,13 @@ pub async fn get_installed_packs() -> Result<Vec<PackInfo>, String> {
     if !dir.exists() {
         return Ok(vec![]);
     }
-    
+
     let mut packs = Vec::new();
     let entries = std::fs::read_dir(&dir).map_err(|e| e.to_string())?;
-    
+
     for entry in entries.flatten() {
         let path = entry.path();
-        if path.extension().map_or(false, |ext| ext == "promptpack") {
+        if path.extension().is_some_and(|ext| ext == "promptpack") {
             if let Ok(content) = std::fs::read_to_string(&path) {
                 if let Ok(pack) = serde_json::from_str::<PromptPack>(&content) {
                     packs.push(PackInfo {
@@ -121,7 +134,8 @@ pub async fn get_installed_packs() -> Result<Vec<PackInfo>, String> {
                         description: pack.metadata.description.clone(),
                         cases: pack.eval.test_cases.len(),
                         tags: pack.metadata.tags.clone(),
-                        installed_at: entry.metadata()
+                        installed_at: entry
+                            .metadata()
                             .ok()
                             .and_then(|m| m.modified().ok())
                             .map(|t| chrono::DateTime::<chrono::Utc>::from(t).to_rfc3339())
@@ -131,7 +145,7 @@ pub async fn get_installed_packs() -> Result<Vec<PackInfo>, String> {
             }
         }
     }
-    
+
     packs.sort_by(|a, b| b.installed_at.cmp(&a.installed_at));
     Ok(packs)
 }
@@ -141,20 +155,22 @@ pub async fn get_installed_packs() -> Result<Vec<PackInfo>, String> {
 pub async fn install_pack(pack_data: String, file_name: String) -> Result<(), String> {
     let dir = packs_dir();
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    
+
     // Decode base64
-    let bytes = base64::engine::general_purpose::STANDARD.decode(&pack_data)
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(&pack_data)
         .map_err(|e| format!("Invalid base64: {}", e))?;
     let pack_json = String::from_utf8(bytes).map_err(|e| format!("Invalid UTF-8: {}", e))?;
-    
+
     // Verify the pack first
-    let pack: PromptPack = serde_json::from_str(&pack_json).map_err(|e| format!("Invalid JSON: {}", e))?;
+    let pack: PromptPack =
+        serde_json::from_str(&pack_json).map_err(|e| format!("Invalid JSON: {}", e))?;
     crate::pack::verify(&pack).map_err(|e| format!("Pack verification failed: {}", e))?;
-    
+
     // Save to packs directory
     let dest = dir.join(&file_name);
     std::fs::write(&dest, pack_json).map_err(|e| e.to_string())?;
-    
+
     Ok(())
 }
 
@@ -165,11 +181,11 @@ pub async fn uninstall_pack(pack_id: String) -> Result<(), String> {
     if !dir.exists() {
         return Err("Packs directory not found".into());
     }
-    
+
     let entries = std::fs::read_dir(&dir).map_err(|e| e.to_string())?;
     for entry in entries.flatten() {
         let path = entry.path();
-        if path.extension().map_or(false, |ext| ext == "promptpack") {
+        if path.extension().is_some_and(|ext| ext == "promptpack") {
             if let Ok(content) = std::fs::read_to_string(&path) {
                 if let Ok(pack) = serde_json::from_str::<PromptPack>(&content) {
                     if pack.metadata.id == pack_id {
@@ -180,7 +196,7 @@ pub async fn uninstall_pack(pack_id: String) -> Result<(), String> {
             }
         }
     }
-    
+
     Err("Pack not found".into())
 }
 
@@ -194,5 +210,41 @@ mod tests {
         let id1 = crate::pack::pack_id("abc", "test");
         let id2 = crate::pack::pack_id("abc", "test");
         assert_eq!(id1, id2);
+    }
+
+    #[test]
+    fn test_app_config_serde_roundtrip_without_secrets() {
+        let mut cfg = AppConfig::default();
+        apply_config_update(&mut cfg, "default_model", "qwen2.5-coder:7b".into()).unwrap();
+        apply_config_update(
+            &mut cfg,
+            "fulfillment_api_url",
+            "https://fulfillment.palexus.dev".into(),
+        )
+        .unwrap();
+
+        let json = serde_json::to_string(&cfg).unwrap();
+        assert!(!json.contains("stripe_secret_key"));
+        assert!(!json.contains("stripe_webhook_secret"));
+
+        let decoded: AppConfig = serde_json::from_str(&json).unwrap();
+        assert_eq!(decoded, cfg);
+        assert_eq!(decoded.default_model, "qwen2.5-coder:7b");
+        assert_eq!(
+            decoded.fulfillment_api_url.as_deref(),
+            Some("https://fulfillment.palexus.dev")
+        );
+    }
+
+    #[test]
+    fn test_rejects_removed_stripe_secret_keys() {
+        let mut cfg = AppConfig::default();
+        assert!(apply_config_update(&mut cfg, "stripe_secret_key", "sk_test_123".into()).is_err());
+        assert!(
+            apply_config_update(&mut cfg, "stripe_webhook_secret", "whsec_123".into()).is_err()
+        );
+        assert!(
+            apply_config_update(&mut cfg, "ollama_timeout", "qwen2.5-coder:7b".into()).is_err()
+        );
     }
 }

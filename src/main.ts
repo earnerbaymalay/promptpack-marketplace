@@ -56,8 +56,7 @@ const state: AppState = {
     default_model: 'qwen2.5-coder:1.5b',
     temperature: 0.1,
     stripe_publishable_key: null,
-    stripe_secret_key: null,
-    stripe_webhook_secret: null,
+    fulfillment_api_url: null,
     registry_url: 'https://earnerbaymalay.github.io/promptpack-index/index.json',
   },
   registryPacks: [],
@@ -117,7 +116,7 @@ function switchTab(tabName: string): void {
 }
 
 function hasStripeConfigured(): boolean {
-  return Boolean(state.config.stripe_secret_key && state.config.stripe_secret_key.trim().length > 0);
+  return Boolean(state.config.fulfillment_api_url && state.config.fulfillment_api_url.trim().length > 0);
 }
 
 function isPackInstalled(packId: string): boolean {
@@ -577,36 +576,36 @@ function openCheckoutModal(entry: PackIndexEntry): void {
       </div>
     </div>
 
-    <!-- Stripe Key Status & Inline Quick Config -->
+    <!-- Fulfillment Worker Status & Inline Quick Config -->
     <div class="inspector-banner ${stripeReady ? 'verified' : ''}" style="margin-top:0; margin-bottom:14px;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <strong>Stripe API Configuration Status</strong>
+        <strong>Stripe Fulfillment Worker Status</strong>
         ${
           stripeReady
-            ? `<span class="badge pass">✓ Stripe Keys Active</span>`
-            : `<span class="badge warn">Stripe Keys Not Set • Offline Demo Ready</span>`
+            ? `<span class="badge pass">✓ Fulfillment Worker Active</span>`
+            : `<span class="badge warn">Worker URL Not Set • Offline Demo Ready</span>`
         }
       </div>
       <p style="font-size:11px; color:var(--fg-muted); margin-top:6px;">
         ${
           stripeReady
-            ? `Connected to Stripe Checkout API (/v1/checkout/sessions) via Tauri backend.`
-            : `No Stripe secret key configured in AppConfig. Configure keys below for live Stripe Checkout, or use the Offline / Demo Sandbox Checkout to test token verification & pack delivery locally.`
+            ? `Connected to server-side Fulfillment Worker (${escapeHtml(state.config.fulfillment_api_url || '')}). Stripe secret keys remain strictly server-side.`
+            : `No Fulfillment Worker URL configured. Configure your Cloudflare Fulfillment Worker URL below for live Stripe Checkout, or use the Offline / Demo Sandbox Checkout locally.`
         }
       </p>
       <details style="margin-top:8px;">
-        <summary style="cursor:pointer; font-size:11px; color:var(--accent);">Configure Stripe Keys Inline</summary>
+        <summary style="cursor:pointer; font-size:11px; color:var(--accent);">Configure Fulfillment Endpoint Inline</summary>
         <div class="form-grid-2" style="margin-top:10px;">
           <div class="form-group" style="margin-bottom:6px;">
-            <label class="form-label">Publishable Key (pk_test_...)</label>
-            <input type="text" id="modal-stripe-pk" class="form-input" value="${escapeHtml(state.config.stripe_publishable_key || '')}" placeholder="pk_test_...">
+            <label class="form-label">Fulfillment Worker URL</label>
+            <input type="url" id="modal-fulfillment-url" class="form-input" value="${escapeHtml(state.config.fulfillment_api_url || '')}" placeholder="https://fulfillment.palexus.dev">
           </div>
           <div class="form-group" style="margin-bottom:6px;">
-            <label class="form-label">Secret Key (sk_test_...)</label>
-            <input type="password" id="modal-stripe-sk" class="form-input" placeholder="sk_test_...">
+            <label class="form-label">Publishable Key (pk_live_... / pk_test_...)</label>
+            <input type="text" id="modal-stripe-pk" class="form-input" value="${escapeHtml(state.config.stripe_publishable_key || '')}" placeholder="pk_test_...">
           </div>
         </div>
-        <button type="button" class="btn" id="modal-save-stripe-btn" style="margin-top:6px;">Save Keys to AppConfig</button>
+        <button type="button" class="btn" id="modal-save-stripe-btn" style="margin-top:6px;">Save Endpoint to AppConfig</button>
       </details>
     </div>
 
@@ -646,17 +645,17 @@ function openCheckoutModal(entry: PackIndexEntry): void {
 
   document.getElementById('modal-save-stripe-btn')?.addEventListener('click', async () => {
     const pk = (document.getElementById('modal-stripe-pk') as HTMLInputElement).value.trim();
-    const sk = (document.getElementById('modal-stripe-sk') as HTMLInputElement).value.trim();
+    const url = (document.getElementById('modal-fulfillment-url') as HTMLInputElement).value.trim();
     try {
-      if (pk) await updateAppConfigKey('stripe_publishable_key', pk);
-      if (sk) await updateAppConfigKey('stripe_secret_key', sk);
+      await updateAppConfigKey('stripe_publishable_key', pk);
+      await updateAppConfigKey('fulfillment_api_url', url);
       state.config = await getAppConfig();
       syncSettingsInputs();
       renderHeaderTelemetry();
       openCheckoutModal(entry);
-      showToast('Stripe keys updated in AppConfig.', 'success');
+      showToast('Fulfillment settings updated in AppConfig.', 'success');
     } catch (err) {
-      showToast(`Failed to save Stripe keys: ${err instanceof Error ? err.message : String(err)}`, 'error');
+      showToast(`Failed to save fulfillment settings: ${err instanceof Error ? err.message : String(err)}`, 'error');
     }
   });
 
@@ -1172,6 +1171,7 @@ function syncSettingsInputs(): void {
   el<HTMLInputElement>('setting-default-model').value = state.config.default_model;
   el<HTMLInputElement>('setting-registry-url').value = state.config.registry_url;
   el<HTMLInputElement>('setting-stripe-pk').value = state.config.stripe_publishable_key || '';
+  el<HTMLInputElement>('setting-fulfillment-url').value = state.config.fulfillment_api_url || '';
 }
 
 async function refreshLibraryAndSelectors(): Promise<void> {
@@ -1487,7 +1487,7 @@ function wireEvents(): void {
       const url = el<HTMLInputElement>('setting-ollama-url').value.trim();
       const model = el<HTMLInputElement>('setting-default-model').value.trim();
       if (url) await updateAppConfigKey('ollama_url', url);
-      if (model) await updateAppConfigKey('ollama_timeout', model);
+      if (model) await updateAppConfigKey('default_model', model);
       state.config = await getAppConfig();
       renderHeaderTelemetry();
       showToast('Saved Ollama inference configuration.', 'success');
@@ -1520,16 +1520,14 @@ function wireEvents(): void {
   el('save-stripe-btn').addEventListener('click', async () => {
     try {
       const pk = el<HTMLInputElement>('setting-stripe-pk').value.trim();
-      const sk = el<HTMLInputElement>('setting-stripe-sk').value.trim();
-      const wh = el<HTMLInputElement>('setting-stripe-whsec').value.trim();
-      if (pk) await updateAppConfigKey('stripe_publishable_key', pk);
-      if (sk) await updateAppConfigKey('stripe_secret_key', sk);
-      if (wh) await updateAppConfigKey('stripe_webhook_secret', wh);
+      const url = el<HTMLInputElement>('setting-fulfillment-url').value.trim();
+      await updateAppConfigKey('stripe_publishable_key', pk);
+      await updateAppConfigKey('fulfillment_api_url', url);
       state.config = await getAppConfig();
       renderHeaderTelemetry();
-      showToast('Saved Stripe Checkout configuration.', 'success');
+      showToast('Saved Stripe Fulfillment configuration.', 'success');
     } catch (err) {
-      showToast(`Failed to save Stripe settings: ${err instanceof Error ? err.message : String(err)}`, 'error');
+      showToast(`Failed to save fulfillment settings: ${err instanceof Error ? err.message : String(err)}`, 'error');
     }
   });
 }

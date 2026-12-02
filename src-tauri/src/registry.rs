@@ -2,7 +2,6 @@ use crate::{AppConfig, SharedState};
 use anyhow::{Context, Result as AnyhowResult};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 use std::path::PathBuf;
 use tokio::fs;
 
@@ -37,26 +36,30 @@ pub struct SubmitPackRequest {
 
 async fn fetch_index_impl(config: &AppConfig) -> AnyhowResult<RegistryIndex> {
     let client = Client::new();
-    
+
     let response = client
         .get(&config.registry_url)
         .timeout(std::time::Duration::from_secs(30))
         .send()
         .await
         .context("Failed to fetch index")?;
-    
+
     if !response.status().is_success() {
         return Err(anyhow::anyhow!("Registry returned {}", response.status()));
     }
-    
-    let index = response.json::<RegistryIndex>().await
+
+    let index = response
+        .json::<RegistryIndex>()
+        .await
         .context("Failed to parse index")?;
-    
+
     Ok(index)
 }
 
 #[tauri::command]
-pub async fn fetch_index(state: tauri::State<'_, SharedState<AppConfig>>) -> Result<RegistryIndex, String> {
+pub async fn fetch_index(
+    state: tauri::State<'_, SharedState<AppConfig>>,
+) -> Result<RegistryIndex, String> {
     let config = state.read().await;
     fetch_index_impl(&config)
         .await
@@ -65,63 +68,72 @@ pub async fn fetch_index(state: tauri::State<'_, SharedState<AppConfig>>) -> Res
 
 #[tauri::command]
 pub async fn submit_pack(
-    request: SubmitPackRequest,
+    _request: SubmitPackRequest,
     state: tauri::State<'_, SharedState<AppConfig>>,
 ) -> Result<String, String> {
     let _config = state.read().await;
     let _client = Client::new();
-    
+
     // In real implementation, this would submit to a backend
     // For now, return a mock transaction ID
     let tx_id = format!("tx_{}", uuid::Uuid::new_v4().simple());
-    
+
     // TODO: Implement actual submission to registry backend
     // This would involve:
     // 1. Verify pack signature
     // 2. Run eval against test models
     // 2. Submit to registry (GitHub Pages + backend)
     // 3. Return transaction ID for tracking
-    
+
     Ok(format!("Submission queued: {}", tx_id))
 }
 
 #[tauri::command]
-pub async fn download_pack(pack_id: String, state: tauri::State<'_, SharedState<AppConfig>>) -> Result<String, String> {
+pub async fn download_pack(
+    pack_id: String,
+    state: tauri::State<'_, SharedState<AppConfig>>,
+) -> Result<String, String> {
     let config = state.read().await;
     let client = Client::new();
-    
+
     // Fetch index to find pack
-    let index = fetch_index_impl(&config).await
+    let index = fetch_index_impl(&config)
+        .await
         .map_err(|e| format!("Failed to fetch index: {}", e))?;
-    
-    let entry = index.packs.iter()
+
+    let entry = index
+        .packs
+        .iter()
         .find(|p| p.id == pack_id)
         .ok_or_else(|| format!("Pack not found: {}", pack_id))?;
-    
+
     // Try to download from URL first
     let response = client
         .get(&entry.download_url)
         .timeout(std::time::Duration::from_secs(60))
         .send()
         .await;
-    
+
     match response {
         Ok(resp) if resp.status().is_success() => {
-            let pack_json = resp.text().await
+            let pack_json = resp
+                .text()
+                .await
                 .map_err(|e| format!("Failed to read pack: {}", e))?;
             return Ok(pack_json);
         }
         _ => {}
     }
-    
+
     // Fallback: try to read from local packs directory
     let local_path = PathBuf::from("packs").join(format!("{}.promptpack", pack_id));
     if local_path.exists() {
-        let pack_json = fs::read_to_string(&local_path).await
+        let pack_json = fs::read_to_string(&local_path)
+            .await
             .map_err(|e| format!("Failed to read local pack: {}", e))?;
         return Ok(pack_json);
     }
-    
+
     // Fallback: return a mock pack for testing
     let mock_pack = serde_json::json!({
         "metadata": {
@@ -166,6 +178,6 @@ pub async fn download_pack(pack_id: String, state: tauri::State<'_, SharedState<
             "signed_at": "2026-11-25T12:00:00Z"
         }
     });
-    
+
     Ok(serde_json::to_string_pretty(&mock_pack).unwrap())
 }

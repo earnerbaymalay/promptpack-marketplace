@@ -56,10 +56,24 @@ function defaultAppConfig(): AppConfig {
     default_model: 'qwen2.5-coder:1.5b',
     temperature: 0.1,
     stripe_publishable_key: null,
-    stripe_secret_key: null,
-    stripe_webhook_secret: null,
+    fulfillment_api_url: null,
     registry_url: 'https://earnerbaymalay.github.io/promptpack-index/index.json',
   };
+}
+
+function sanitizeStoredConfig(raw: Record<string, unknown>): Partial<AppConfig> {
+  const cleaned: Partial<AppConfig> = {};
+  if (typeof raw.ollama_url === 'string') cleaned.ollama_url = raw.ollama_url;
+  if (typeof raw.default_model === 'string') cleaned.default_model = raw.default_model;
+  if (typeof raw.temperature === 'number') cleaned.temperature = raw.temperature;
+  if (typeof raw.stripe_publishable_key === 'string' || raw.stripe_publishable_key === null) {
+    cleaned.stripe_publishable_key = raw.stripe_publishable_key;
+  }
+  if (typeof raw.fulfillment_api_url === 'string' || raw.fulfillment_api_url === null) {
+    cleaned.fulfillment_api_url = raw.fulfillment_api_url;
+  }
+  if (typeof raw.registry_url === 'string') cleaned.registry_url = raw.registry_url;
+  return cleaned;
 }
 
 function readJsonStorage<T>(key: string, fallback: T): T {
@@ -81,11 +95,16 @@ function writeJsonStorage<T>(key: string, value: T): void {
 }
 
 export async function getAppConfig(): Promise<AppConfig> {
-  const cached = readJsonStorage<Partial<AppConfig>>(STORAGE_KEYS.CONFIG, {});
+  const rawCached = readJsonStorage<Record<string, unknown>>(STORAGE_KEYS.CONFIG, {});
+  const cached = sanitizeStoredConfig(rawCached);
+  // Purge any legacy client-side secret fields from localStorage
+  if ('stripe_secret_key' in rawCached || 'stripe_webhook_secret' in rawCached) {
+    writeJsonStorage(STORAGE_KEYS.CONFIG, { ...defaultAppConfig(), ...cached });
+  }
   if (isTauriRuntime()) {
     try {
       const cfg = await invoke<AppConfig>('get_config');
-      return { ...cfg, ...cached, stripe_secret_key: cfg.stripe_secret_key ?? cached.stripe_secret_key ?? null };
+      return { ...cfg, ...cached };
     } catch (err) {
       console.warn('get_config IPC fallback:', err);
     }
@@ -94,19 +113,20 @@ export async function getAppConfig(): Promise<AppConfig> {
 }
 
 export async function updateAppConfigKey(key: string, value: string): Promise<void> {
-  const current = readJsonStorage<AppConfig>(STORAGE_KEYS.CONFIG, defaultAppConfig());
+  const current = {
+    ...defaultAppConfig(),
+    ...sanitizeStoredConfig(readJsonStorage<Record<string, unknown>>(STORAGE_KEYS.CONFIG, {})),
+  };
   if (key === 'ollama_url') current.ollama_url = value;
-  else if (key === 'ollama_timeout' || key === 'default_model') current.default_model = value;
+  else if (key === 'default_model') current.default_model = value;
   else if (key === 'registry_url') current.registry_url = value;
   else if (key === 'stripe_publishable_key') current.stripe_publishable_key = value || null;
-  else if (key === 'stripe_secret_key') current.stripe_secret_key = value || null;
-  else if (key === 'stripe_webhook_secret') current.stripe_webhook_secret = value || null;
+  else if (key === 'fulfillment_api_url') current.fulfillment_api_url = value || null;
+  else throw new Error(`Unsupported config key: ${key}`);
   writeJsonStorage(STORAGE_KEYS.CONFIG, current);
 
   if (isTauriRuntime()) {
-    // Note: in store.rs, 'ollama_timeout' maps to config.default_model
-    const backendKey = key === 'default_model' ? 'ollama_timeout' : key;
-    await invoke<void>('set_config', { key: backendKey, value });
+    await invoke<void>('set_config', { key, value });
   }
 }
 
@@ -633,12 +653,23 @@ export function saveLicenseReceipt(receipt: LicenseReceipt): void {
 export async function createStripeCheckoutSession(
   request: CheckoutSessionRequest,
 ): Promise<CheckoutSessionResponse> {
-  if (!isTauriRuntime()) {
+  const cfg = await getAppConfig();
+  const baseUrl = cfg.fulfillment_api_url?.replace(/\/+$/, '');
+  if (!baseUrl) {
     throw new Error(
-      'Stripe server-side session creation runs in Tauri IPC (`create_checkout_session`). Configure Stripe keys in Tauri or use Offline Demo Checkout below.',
+      'Fulfillment Worker URL is not configured. Set it in Settings (server-side Cloudflare Worker handles Stripe Checkout securely) or use Offline Demo Checkout below.',
     );
   }
-  return await invoke<CheckoutSessionResponse>('create_checkout_session', { request });
+  const resp = await fetch(`${baseUrl}/api/checkout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
+  });
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => resp.statusText);
+    throw new Error(`Fulfillment worker checkout failed (${resp.status}): ${errText}`);
+  }
+  return (await resp.json()) as CheckoutSessionResponse;
 }
 
 export async function verifyPaidDownloadToken(
