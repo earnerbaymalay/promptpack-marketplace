@@ -13,8 +13,9 @@ Built with Tauri 2 (Rust core) and a Vite + TypeScript frontend. Evaluation runs
 | `src-tauri/src/registry.rs` | Fetch the registry `index.json`, download and submit packs |
 | `src-tauri/src/store.rs` | App config, eval history, installed packs |
 | `src/` | Frontend (Vite + TypeScript) |
+| `workers/fulfillment/` | Cloudflare Worker for server-side Stripe Checkout, webhook verification, and 15-min pre-signed private R2 delivery |
 | `packs/` | 10 signed seed packs (code review, security analysis, threat modeling, Rust perf, ...) |
-| `public/index.json` | Registry index served from GitHub Pages |
+| `public/index.json` | Registry index mirror (real Ed25519 signatures; paid pack URLs omitted) |
 
 ## `.promptpack` format
 
@@ -43,20 +44,19 @@ Prerequisites: Rust 1.75+, Node.js 20+, the [Tauri 2 prerequisites](https://v2.t
 
 Ollama host, default model and temperature come from the shared **palexus-brain** config (`palexus-brain config show`; override with e.g. `PALEXUS_BRAIN_INFERENCE__DEFAULT_MODEL=qwen3.5:2b`).
 
-This repo builds inside the `ai-cli-work` workspace: it depends on `../shared/ollama-client` and `../shared/palexus-brain-schema`.
+Shared Rust crates (`ollama-client` and `palexus-brain-schema`) are fetched directly from [earnerbaymalay/palexus-shared](https://github.com/earnerbaymalay/palexus-shared).
 
 ### Evaluate a pack from the terminal
 
 ```bash
-cd src-tauri
-cargo run --bin eval-pack -- ../packs/code-review-expert.promptpack [--model qwen3.5:2b]
+cargo run --bin eval-pack -- ./packs/code-review-expert.promptpack [--model qwen2.5-coder:7b]
 ```
 
 Results are appended to `<palexus-brain data dir>/promptpack/evals.jsonl` (shown in the app's eval history).
 
 ## Status
 
-Phase 1 of the master plan. Done: pack spec, signing tool and verification, eval runner, registry index, 10 signed seed packs, UI scaffold. Still to do: Stripe Checkout, signed delivery of paid packs, creator onboarding docs.
+Phase 1 of the master plan. Done: pack spec, Ed25519 signing/verification (`sign-pack`), local Ollama eval runner (`eval-pack`), registry index with real Ed25519 signatures, Cloudflare Edge Fulfillment Worker + private R2 delivery (`workers/fulfillment/`), CI security/quality gates, and creator onboarding docs (`docs/CREATOR_ONBOARDING.md`). Next: modularize `src/main.ts` and publish the web catalog storefront.
 
 ## License
 

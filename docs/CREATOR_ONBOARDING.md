@@ -6,23 +6,25 @@ Welcome to the PromptPack Marketplace! This guide walks you through creating, si
 
 ### Prerequisites
 
-- **Rust** 1.75+ (for `create_pack` CLI)
+- **Rust** 1.75+ (for `sign-pack` and `eval-pack` CLIs)
 - **Ed25519 key pair** (for signing packs)
 - **Ollama** running locally (for eval)
-- **Stripe account** (for paid packs, optional)
+- **Stripe + Cloudflare R2** (for paid packs via `workers/fulfillment/`, optional)
 
 ### Install the CLI
 
+Install the `sign-pack` and `eval-pack` CLI binaries directly via Cargo:
+
 ```bash
-cargo install --git https://github.com/earnerbaymalay/promptpack-marketplace --locked
+cargo install --git https://github.com/earnerbaymalay/promptpack-marketplace --bin sign-pack --bin eval-pack --locked
 ```
 
-Or build from source:
+Or build from source at the repository root:
 
 ```bash
 git clone https://github.com/earnerbaymalay/promptpack-marketplace
 cd promptpack-marketplace
-cargo build --release --bin create_pack
+cargo build --release --bin sign-pack --bin eval-pack
 ```
 
 ---
@@ -32,20 +34,11 @@ cargo build --release --bin create_pack
 Every pack must be signed with an Ed25519 key. This proves authorship and prevents tampering.
 
 ```bash
-# Generate a new key pair
-promptpack gen-key > my_key.json
+# Generate a new key pair (saved to %APPDATA%\promptpack\creator.key on Windows or ~/.config/promptpack/creator.key)
+sign-pack keygen
 ```
 
-This outputs a JSON file with your keys:
-
-```json
-{
-  "private_key": "base64-encoded-32-byte-secret",
-  "public_key": "hex-encoded-32-byte-public-key"
-}
-```
-
-**Keep `private_key` secure!** Never share it. The `public_key` goes in your pack metadata.
+**Keep `creator.key` secure!** Back it up offline and never commit it to git. Your public key hex is automatically embedded in `metadata.author_pubkey` and `signature.public_key` when signing.
 
 ---
 
@@ -108,53 +101,31 @@ A `.promptpack` is a JSON file with this structure:
 }
 ```
 
-### Using the CLI to Create a Pack
+### Using the CLI to Sign & Verify a Pack
 
 ```bash
-# Interactive pack creation
-promptpack create-pack --output my-pack.promptpack
+# Sign one or more .promptpack JSON files
+sign-pack sign ./packs/my-pack.promptpack
 
-# Or from a directory of prompt files
-promptpack create-pack --from-dir ./my-prompts --output my-pack.promptpack
+# Verify signatures, author_pubkey, and deterministic pack ID
+sign-pack verify ./packs/my-pack.promptpack
 ```
 
-The CLI will:
-1. Prompt for metadata (name, version, description, tags)
-2. Read your private key from `~/.promptpack/key.json` or `--key-file`
-3. Auto-generate the pack ID from your public key + pack name
-4. Sign the pack with Ed25519
-5. Output a `.promptpack` file
+`sign-pack` will:
+1. Read your Ed25519 key from your local `creator.key`
+2. Compute the deterministic pack ID (`sha256("<public_key>:<name>")[:16]`)
+3. Sign the canonical `BTreeMap` digest with Ed25519
+4. Write the signed `.promptpack` file
 
 ---
 
-## 3. Verify Your Pack
-
-Before publishing, verify the signature:
-
-```bash
-promptpack verify-pack my-pack.promptpack
-```
-
-Expected output:
-```
-✓ Signature valid
-✓ Pack ID matches
-✓ Author key matches metadata
-Pack: my-awesome-pack v1.0.0 by @yourhandle
-```
-
----
-
-## 4. Run Local Evaluation
+## 3. Run Local Evaluation
 
 Test your pack against your local Ollama models:
 
 ```bash
-# Run eval on installed pack
-promptpack eval my-pack --model qwen2.5-coder:1.5b --judge qwen2.5-coder:1.5b
-
-# Or eval a pack file directly
-promptpack eval ./my-pack.promptpack --model qwen2.5-coder:1.5b
+# Eval a pack file directly
+eval-pack ./packs/my-pack.promptpack --model qwen2.5-coder:7b
 ```
 
 Results include:
@@ -166,43 +137,36 @@ Results include:
 
 ---
 
-## 5. Publish to the Marketplace
+## 4. Publish to the Marketplace
 
 ### Free Packs
 
-For free packs, host the `.promptpack` file anywhere (GitHub Releases, your website, IPFS) and submit the download URL:
+For free starter packs (`price_usd: 0`), commit the signed `.promptpack` file into `packs/` in [promptpack-index](https://github.com/earnerbaymalay/promptpack-index), regenerate the index entry with its real 128-char Ed25519 signature, and open a PR:
 
 ```bash
-# Submit via CLI (requires registry auth)
-promptpack submit my-pack.promptpack --price 0
-
-# Or manually via GitHub PR to the registry index
+sign-pack index --out ./public/index.json --base-url https://earnerbaymalay.github.io/promptpack-index/packs ./packs/*.promptpack
 ```
 
-### Paid Packs (Stripe)
+### Paid Packs (Server-Side Stripe + Private R2)
 
-1. **Configure Stripe** in the Marketplace app:
-   - Settings → Stripe Configuration
-   - Add your **Publishable Key** (`pk_test_...` or `pk_live_...`)
-   - Add your **Secret Key** (`sk_test_...` or `sk_live_...`)
-   - Add your **Webhook Secret** (`whsec_...`)
+Stripe secret keys (`sk_...`) and webhook secrets (`whsec_...`) are **never** stored in the desktop client or `localStorage`. Paid packs are fulfilled server-side via the Cloudflare Worker in `workers/fulfillment/`:
 
-2. **Set up Stripe Webhook**:
-   - Go to Stripe Dashboard → Developers → Webhooks
-   - Add endpoint: `https://your-domain.com/api/stripe/webhook`
-   - Select events: `checkout.session.completed`
-   - Copy the **Signing Secret** (`whsec_...`) to Marketplace settings
+1. **Deploy the Fulfillment Worker** (see [`workers/fulfillment/README.md`](../workers/fulfillment/README.md)):
+   - Create the private R2 bucket (`promptpack-paid-packs`) and `LICENSES_KV` namespace.
+   - Upload paid `.promptpack` archives to private R2 at `packs/<pack_id>.promptpack`.
+   - Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `DOWNLOAD_SIGNING_SECRET`, and R2 credentials via `wrangler secret put`.
+2. **Register the Stripe Webhook**:
+   - Stripe Dashboard → Developers → Webhooks → `https://<your-worker-domain>/api/webhook/stripe`
+   - Subscribe to `checkout.session.completed`.
+3. **Configure the Desktop App**:
+   - Settings → Stripe Fulfillment → set your **Fulfillment Worker URL** (and optional publishable key `pk_...`).
+4. **List metadata in `promptpack-index`**:
+   - Add the catalog entry with `price_usd > 0`, `"download_url": ""`, and the real 128-hex-char Ed25519 signature (never commit paid `.promptpack` binaries into the public `promptpack-index` repo).
 
-3. **Submit paid pack**:
-   ```bash
-   promptpack submit my-pack.promptpack --price 9.99
-   ```
-
-The marketplace will:
-- Create a Stripe Checkout Session when users buy
-- Verify payment via webhook
-- Generate a secure download token
-- Allow download only after successful payment
+The fulfillment worker will:
+- Create Stripe Checkout Sessions server-side (`POST /api/checkout`)
+- Verify `Stripe-Signature` on `checkout.session.completed` (`POST /api/webhook/stripe`)
+- Mint 15-minute pre-signed private R2 download URLs (`GET /api/fulfill`) after verified payment
 
 ---
 
