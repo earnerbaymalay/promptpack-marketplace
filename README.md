@@ -60,4 +60,7 @@ Phase 1 of the master plan. Done: pack spec, signing tool and verification, eval
 
 ## License
 
-MIT OR Apache-2.0
+Licensed under the [Apache License 2.0](LICENSE). You may use, modify and redistribute this project, including commercially, provided you keep the copyright notice and the [NOTICE](NOTICE) file, credit the original project and author (earnerbaymalay), and state any changes you made. The name "PromptPack Marketplace" and related branding are not licensed for use as the name of a derivative product.
+
+If you build on PromptPack Marketplace, please link to https://github.com/earnerbaymalay/promptpack-marketplace in your README or credits screen.
+
