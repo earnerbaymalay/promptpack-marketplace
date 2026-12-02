@@ -14,6 +14,7 @@ import {
   switchTab,
 } from '../state';
 import type { EvalSummary, PromptPack } from '../types';
+import { renderBenchmarkTable } from './catalog';
 
 export function renderQuickEvalSnapshot(): void {
   const box = el('quick-eval-snapshot');
@@ -349,6 +350,7 @@ export async function runEvalFlow(simulateOnly: boolean): Promise<void> {
     populateEvalSelectors();
     renderEvalDashboard();
     renderQuickEvalSnapshot();
+    renderBenchmarkTable();
     renderHeaderTelemetry();
     statusEl.textContent = `Completed ${summary.total_cases} case(s) on ${summary.model}: ${summary.passed}/${summary.total_cases} passed • Avg Quality ${summary.avg_quality.toFixed(2)} • ${summary.avg_tokens_per_sec.toFixed(1)} tok/s.`;
     showToast(`Evaluation finished: ${summary.passed}/${summary.total_cases} passed`, 'success');
