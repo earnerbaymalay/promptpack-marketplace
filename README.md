@@ -35,7 +35,17 @@ Then copy `packs/` and `public/index.json` into the `promptpack-index` repo, whi
 
 ## Build
 
-Prerequisites: Rust 1.75+, Node.js 20+, the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/), and [Ollama](https://ollama.com) for evals.
+### Prerequisites
+
+| Tool | Version | Needed for |
+| --- | --- | --- |
+| Node.js | 20+ | frontend build |
+| Rust (cargo) | 1.75+ | Tauri backend, `eval-pack`, `sign-pack` |
+| Git | any | fetching the shared crates |
+| [Ollama](https://ollama.com) | any (optional) | local pack evals |
+| [Tauri 2 system libs](https://v2.tauri.app/start/prerequisites/) | - | WebView2 (Windows), webkit2gtk (Linux) |
+
+Run `node scripts/prereqs.mjs` for a guided check: it reports what is missing, shows the exact install command for your OS and asks before running it (`--check` for report-only, `--yes` to accept all). `build.sh` / `build.cmd` run it automatically. Nothing else needs to exist on your machine: build from any directory, no sibling repos required.
 
 ```bash
 ./build.sh        # install deps + build (build.cmd on Windows)
