@@ -101,6 +101,83 @@
           </div>
         </div>
 
+        <!-- Storefront Pricing & Live Benchmark Overview -->
+        <section class="storefront-overview" aria-label="Storefront Pricing and Live Benchmark Overview">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Storefront Pricing Tiers</h2>
+                <p class="panel-subtitle">Deterministic Ed25519-signed bundles • Instant local verification • Private Cloudflare R2 delivery</p>
+              </div>
+              <span class="badge free">Phase 1 Storefront</span>
+            </div>
+
+            <div class="pricing-strip">
+              <div class="tier-card">
+                <div class="tier-top">
+                  <div>
+                    <div class="kpi-label">Tier 1 • Starter</div>
+                    <div class="pack-name">Free Starter Pack</div>
+                  </div>
+                  <div style="text-align:right;">
+                    <span class="price-tag">$0</span>
+                    <div><span class="badge free">Free</span></div>
+                  </div>
+                </div>
+                <p class="kpi-sub">7 Ed25519-signed packs ready for local verification, template testing, and Ollama evals.</p>
+                <div class="tier-footer">
+                  <button type="button" class="btn" id="tier-free-btn">Browse 7 Free Packs</button>
+                </div>
+              </div>
+
+              <div class="tier-card">
+                <div class="tier-top">
+                  <div>
+                    <div class="kpi-label">Tier 2 • Specialist</div>
+                    <div class="pack-name">Niche Pro Packs</div>
+                  </div>
+                  <div style="text-align:right;">
+                    <span class="price-tag paid">$12–$19</span>
+                    <div><span class="badge paid">Private R2</span></div>
+                  </div>
+                </div>
+                <p class="kpi-sub">Private R2 delivery via Stripe Checkout &amp; 15-minute HMAC pre-signed download URLs.</p>
+                <div class="tier-footer">
+                  <button type="button" class="btn stripe" id="tier-pro-btn">Browse Pro Packs</button>
+                </div>
+              </div>
+
+              <div class="tier-card tier-founder">
+                <div class="tier-top">
+                  <div>
+                    <div class="kpi-label">Tier 3 • Lifetime</div>
+                    <div class="pack-name">Founder All-Access Pass</div>
+                  </div>
+                  <div style="text-align:right;">
+                    <span class="price-tag" style="color:var(--lime);">$49</span>
+                    <div><span class="badge verified">All-Access</span></div>
+                  </div>
+                </div>
+                <p class="kpi-sub">All current + future packs with Ed25519 verification, eval suites &amp; priority updates.</p>
+                <div class="tier-footer">
+                  <button type="button" class="btn lime" id="tier-founder-btn">Unlock All-Access • $49</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Live Ollama Eval Benchmark</h2>
+                <p class="panel-subtitle"><code class="inline-code">qwen2.5-coder:7b</code> judge score, TTFT, tok/s &amp; Ed25519 signature verification</p>
+              </div>
+              <button type="button" class="btn" id="benchmark-eval-btn">Run Eval →</button>
+            </div>
+            <div id="storefront-benchmark-table"></div>
+          </div>
+        </section>
+
         <!-- Registry Marketplace Toolbar -->
         <div class="toolbar">
           <div class="filter-group">
@@ -348,26 +425,22 @@
         <div class="panel-card" style="margin-top:16px;">
           <div class="panel-header">
             <div>
-              <h2 class="panel-title">Stripe Checkout &amp; Paid Pack Delivery Keys</h2>
-              <p class="panel-subtitle">Used by <code class="inline-code">create_checkout_session</code> &amp; <code class="inline-code">handle_stripe_webhook</code> for paid PromptPacks</p>
+              <h2 class="panel-title">Stripe Fulfillment &amp; Paid Pack Delivery</h2>
+              <p class="panel-subtitle">Checkout sessions &amp; webhooks run server-side on your Cloudflare Fulfillment Worker (no secret keys stored in client)</p>
             </div>
             <span class="badge warn" id="stripe-config-status">Not Configured</span>
           </div>
           <div class="form-grid-2">
             <div class="form-group">
-              <label class="form-label" for="setting-stripe-pk">Stripe Publishable Key</label>
-              <input type="text" id="setting-stripe-pk" class="form-input" placeholder="pk_test_...">
+              <label class="form-label" for="setting-fulfillment-url">Fulfillment Worker URL</label>
+              <input type="url" id="setting-fulfillment-url" class="form-input" placeholder="https://fulfillment.palexus.dev">
             </div>
             <div class="form-group">
-              <label class="form-label" for="setting-stripe-sk">Stripe Secret Key (Tauri backend state only)</label>
-              <input type="password" id="setting-stripe-sk" class="form-input" placeholder="sk_test_...">
+              <label class="form-label" for="setting-stripe-pk">Stripe Publishable Key (optional)</label>
+              <input type="text" id="setting-stripe-pk" class="form-input" placeholder="pk_test_...">
             </div>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="setting-stripe-whsec">Stripe Webhook Signing Secret (<code class="inline-code">whsec_...</code>)</label>
-            <input type="password" id="setting-stripe-whsec" class="form-input" placeholder="whsec_...">
-          </div>
-          <button type="button" class="btn stripe" id="save-stripe-btn">Save Stripe Configuration</button>
+          <button type="button" class="btn stripe" id="save-stripe-btn">Save Fulfillment Configuration</button>
         </div>
       </section>
     </main>

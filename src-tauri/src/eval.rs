@@ -54,7 +54,11 @@ pub struct EvalSummary {
 pub fn render_template(pack: &PromptPack, inputs: &BTreeMap<String, String>) -> String {
     let mut out = pack.prompt.user_template.clone();
     for (name, spec) in &pack.prompt.variables {
-        let value = inputs.get(name).cloned().or_else(|| spec.default.clone()).unwrap_or_default();
+        let value = inputs
+            .get(name)
+            .cloned()
+            .or_else(|| spec.default.clone())
+            .unwrap_or_default();
         out = out.replace(&format!("{{{name}}}"), &value);
     }
     for (name, value) in inputs {
@@ -82,16 +86,38 @@ struct Verdict {
 }
 
 /// Ask the judge model for {"score": 0..1, "reason": "..."}.
-async fn judge(client: &Client, judge_model: &str, case: &EvalTestCase, answer: &str) -> Result<Verdict, String> {
-    let criteria = case.criteria.iter().map(|c| format!("- {c}")).collect::<Vec<_>>().join("\n");
-    let expected = case.expected_output.as_deref().map(|e| format!("\nReference answer (for guidance):\n{e}\n")).unwrap_or_default();
+async fn judge(
+    client: &Client,
+    judge_model: &str,
+    case: &EvalTestCase,
+    answer: &str,
+) -> Result<Verdict, String> {
+    let criteria = case
+        .criteria
+        .iter()
+        .map(|c| format!("- {c}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let expected = case
+        .expected_output
+        .as_deref()
+        .map(|e| format!("\nReference answer (for guidance):\n{e}\n"))
+        .unwrap_or_default();
     let prompt = format!(
         "You grade an AI answer against criteria.\n\nCriteria:\n{criteria}\n{expected}\nAnswer to grade:\n<<<\n{answer}\n>>>\n\n\
          Reply with ONLY a JSON object: {{\"score\": <number 0 to 1, fraction of criteria met>, \"reason\": \"<one sentence>\"}}"
     );
-    let req = ChatRequest::new(judge_model, vec![Message::user(prompt)])
-        .options(Options { temperature: Some(0.0), max_tokens: Some(200), ..Default::default() });
-    let text = client.chat(&req).await.map_err(|e| e.to_string())?.message.content;
+    let req = ChatRequest::new(judge_model, vec![Message::user(prompt)]).options(Options {
+        temperature: Some(0.0),
+        max_tokens: Some(200),
+        ..Default::default()
+    });
+    let text = client
+        .chat(&req)
+        .await
+        .map_err(|e| e.to_string())?
+        .message
+        .content;
     parse_verdict(&text)
 }
 
@@ -99,26 +125,43 @@ async fn judge(client: &Client, judge_model: &str, case: &EvalTestCase, answer: 
 fn parse_verdict(text: &str) -> Result<Verdict, String> {
     let start = text.find('{').ok_or("judge reply has no JSON")?;
     let end = text.rfind('}').ok_or("judge reply has no JSON")?;
-    let mut v: Verdict = serde_json::from_str(&text[start..=end]).map_err(|e| format!("bad judge JSON: {e}"))?;
+    let mut v: Verdict =
+        serde_json::from_str(&text[start..=end]).map_err(|e| format!("bad judge JSON: {e}"))?;
     v.score = v.score.clamp(0.0, 1.0);
     Ok(v)
 }
 
 /// Run every eval test case in `pack` on `model`, judged by the pack's judge model.
-pub async fn evaluate(client: &Client, pack: &PromptPack, model: &str, temperature: f32) -> Result<EvalSummary, String> {
+pub async fn evaluate(
+    client: &Client,
+    pack: &PromptPack,
+    model: &str,
+    temperature: f32,
+) -> Result<EvalSummary, String> {
     let mut details = Vec::new();
     for (i, case) in pack.eval.test_cases.iter().enumerate() {
-        let req = ChatRequest::new(model, build_messages(pack, &case.input))
-            .options(Options { temperature: Some(temperature), max_tokens: Some(2048), ..Default::default() });
-        let resp = client.chat(&req).await.map_err(|e| format!("case {}: {e}", case.name))?;
+        let req = ChatRequest::new(model, build_messages(pack, &case.input)).options(Options {
+            temperature: Some(temperature),
+            max_tokens: Some(2048),
+            ..Default::default()
+        });
+        let resp = client
+            .chat(&req)
+            .await
+            .map_err(|e| format!("case {}: {e}", case.name))?;
         let m = resp.metrics;
 
-        let (quality_score, judge_reason) = match judge(client, &pack.eval.judge_model, case, &resp.message.content).await {
-            Ok(v) => (Some(v.score), v.reason),
-            Err(e) => (None, format!("judge failed: {e}")),
-        };
+        let (quality_score, judge_reason) =
+            match judge(client, &pack.eval.judge_model, case, &resp.message.content).await {
+                Ok(v) => (Some(v.score), v.reason),
+                Err(e) => (None, format!("judge failed: {e}")),
+            };
         details.push(EvalResult {
-            test_case: if case.name.is_empty() { format!("case_{i}") } else { case.name.clone() },
+            test_case: if case.name.is_empty() {
+                format!("case_{i}")
+            } else {
+                case.name.clone()
+            },
             input: case.input.clone(),
             output: resp.message.content,
             tokens_in: m.prompt_eval_count,
@@ -149,7 +192,11 @@ fn summarize(pack: &PromptPack, model: &str, details: Vec<EvalResult>) -> EvalSu
         total_cases: details.len(),
         passed,
         failed: details.len() - passed,
-        avg_quality: if judged.is_empty() { 0.0 } else { judged.iter().sum::<f32>() / judged.len() as f32 },
+        avg_quality: if judged.is_empty() {
+            0.0
+        } else {
+            judged.iter().sum::<f32>() / judged.len() as f32
+        },
         avg_tokens_per_sec: avg(|d| d.tokens_per_sec),
         avg_ttft_ms: avg(|d| d.ttft_ms),
         avg_tpot_ms: avg(|d| d.tpot_ms),
@@ -172,8 +219,15 @@ pub async fn run_eval(
         let c = state.read().await;
         (c.ollama_url.clone(), c.default_model.clone(), c.temperature)
     };
-    let summary = evaluate(&Client::new(&url), &pack, model.as_deref().unwrap_or(&default_model), temperature).await?;
-    crate::store::append_eval(&summary).map_err(|e| format!("eval ran but saving history failed: {e}"))?;
+    let summary = evaluate(
+        &Client::new(&url),
+        &pack,
+        model.as_deref().unwrap_or(&default_model),
+        temperature,
+    )
+    .await?;
+    crate::store::append_eval(&summary)
+        .map_err(|e| format!("eval ran but saving history failed: {e}"))?;
     Ok(summary)
 }
 
@@ -189,7 +243,8 @@ mod tests {
 
     #[test]
     fn verdict_parsing_tolerates_prose_and_clamps() {
-        let v = parse_verdict("Sure!\n```json\n{\"score\": 1.4, \"reason\": \"all met\"}\n```").unwrap();
+        let v = parse_verdict("Sure!\n```json\n{\"score\": 1.4, \"reason\": \"all met\"}\n```")
+            .unwrap();
         assert_eq!(v.score, 1.0);
         assert_eq!(v.reason, "all met");
         assert!(parse_verdict("no json here").is_err());

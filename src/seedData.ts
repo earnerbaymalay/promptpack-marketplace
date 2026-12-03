@@ -420,6 +420,48 @@ export function createSyntheticPackFromEntry(entry: RegistryIndex['packs'][numbe
 
 export const SEED_EVAL_HISTORY: EvalSummary[] = [
   {
+    pack_id: 'f79bc693f289613b',
+    pack_name: 'Rust Performance Optimization',
+    model: 'qwen2.5-coder:7b',
+    judge_model: 'qwen2.5-coder:7b',
+    threshold: 0.75,
+    total_cases: 1,
+    passed: 1,
+    failed: 0,
+    avg_quality: 0.94,
+    avg_tokens_per_sec: 44.8,
+    avg_ttft_ms: 218.5,
+    avg_tpot_ms: 22.3,
+    total_tokens_in: 312,
+    total_tokens_out: 248,
+    evaluated_at: '2026-12-02T07:45:00Z',
+    demo_mode: true,
+    details: [
+      {
+        test_case: 'simd-vectorization',
+        input: {
+          code: 'fn dot_product(a: &[f32], b: &[f32]) -> f32 {\n    a.iter().zip(b).map(|(x, y)| x * y).sum()\n}',
+          constraints: 'safe Rust',
+          goal: 'throughput',
+          profile_data: '1M elements, 12ms',
+          target_arch: 'x86_64 (AVX2)',
+        },
+        output:
+          '1. **Bottleneck**: Scalar float accumulation loop blocks auto-vectorization due to strict IEEE-754 ordering.\n2. **Optimization**: Unroll into 8-lane accumulators to break dependency chains.\n3. **Benchmark**: Criterion bench over 1M elements (~3.4x throughput speedup on AVX2).',
+        tokens_in: 312,
+        tokens_out: 248,
+        total_ms: 5754.9,
+        ttft_ms: 218.5,
+        tpot_ms: 22.3,
+        tokens_per_sec: 44.8,
+        quality_score: 0.94,
+        judge_reason:
+          'Identifies IEEE-754 reduction dependency, provides safe chunked SIMD-friendly fix, criterion benchmark, and speedup estimate.',
+        passed: true,
+      },
+    ],
+  },
+  {
     pack_id: '26762c8ae45d55fa',
     pack_name: 'Code Review Expert',
     model: 'qwen2.5-coder:1.5b',

@@ -1,16 +1,13 @@
 use crate::{AppConfig, SharedState};
-use anyhow::{Context, Result as AnyhowResult};
+use anyhow::Result as AnyhowResult;
 use chrono::{DateTime, Utc};
-use ed25519_dalek::{SigningKey, VerifyingKey, Signature, Signer, Verifier};
+use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
 use hex;
 use notify::{Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use tokio::sync::RwLock;
-use uuid::Uuid;
+use std::path::PathBuf;
 
 // Maps inside signed content are BTreeMaps: serialization must be byte-identical
 // every time or signatures break (HashMap iteration order is randomised per process).
@@ -121,19 +118,24 @@ pub fn sign_pack(mut pack: PromptPack, signing_key: &SigningKey) -> AnyhowResult
 /// Check the signature and that the key-derived fields match the signing key.
 pub fn verify(pack: &PromptPack) -> Result<(), String> {
     if pack.signature.algorithm != "ed25519" {
-        return Err(format!("Unsupported signature algorithm '{}'", pack.signature.algorithm));
+        return Err(format!(
+            "Unsupported signature algorithm '{}'",
+            pack.signature.algorithm
+        ));
     }
     let key_bytes: [u8; 32] = hex::decode(&pack.signature.public_key)
         .map_err(|e| format!("Invalid public key hex: {}", e))?
         .try_into()
         .map_err(|_| "Invalid public key length")?;
-    let verifying_key = VerifyingKey::from_bytes(&key_bytes).map_err(|e| format!("Invalid public key: {}", e))?;
+    let verifying_key =
+        VerifyingKey::from_bytes(&key_bytes).map_err(|e| format!("Invalid public key: {}", e))?;
     let sig_bytes: [u8; 64] = hex::decode(&pack.signature.signature)
         .map_err(|e| format!("Invalid signature hex: {}", e))?
         .try_into()
         .map_err(|_| "Invalid signature length")?;
 
-    let signing_data = compute_signing_data(pack).map_err(|e| format!("Failed to compute signing data: {}", e))?;
+    let signing_data =
+        compute_signing_data(pack).map_err(|e| format!("Failed to compute signing data: {}", e))?;
     verifying_key
         .verify(&signing_data, &Signature::from_bytes(&sig_bytes))
         .map_err(|_| "Signature verification failed")?;
@@ -150,7 +152,8 @@ pub fn verify(pack: &PromptPack) -> Result<(), String> {
 /// Verify a .promptpack file
 #[tauri::command]
 pub async fn verify_pack(pack_json: String) -> Result<PromptPack, String> {
-    let pack: PromptPack = serde_json::from_str(&pack_json).map_err(|e| format!("Invalid JSON: {}", e))?;
+    let pack: PromptPack =
+        serde_json::from_str(&pack_json).map_err(|e| format!("Invalid JSON: {}", e))?;
     verify(&pack)?;
     Ok(pack)
 }
@@ -169,20 +172,29 @@ pub async fn create_pack(
         .map_err(|_| "Private key must be 32 bytes")?;
     let now = Utc::now();
     let pack = PromptPack {
-        metadata: PackMetadata { created_at: now, updated_at: now, ..metadata },
+        metadata: PackMetadata {
+            created_at: now,
+            updated_at: now,
+            ..metadata
+        },
         prompt,
         eval,
-        signature: PackSignature { algorithm: "ed25519".into(), public_key: String::new(), signature: String::new(), signed_at: now },
+        signature: PackSignature {
+            algorithm: "ed25519".into(),
+            public_key: String::new(),
+            signature: String::new(),
+            signed_at: now,
+        },
     };
-    let pack = sign_pack(pack, &SigningKey::from_bytes(&key_bytes)).map_err(|e| format!("Signing failed: {}", e))?;
+    let pack = sign_pack(pack, &SigningKey::from_bytes(&key_bytes))
+        .map_err(|e| format!("Signing failed: {}", e))?;
     serde_json::to_string_pretty(&pack).map_err(|e| format!("Serialization failed: {}", e))
 }
 
 /// Extract pack contents without verification (for inspection)
 #[tauri::command]
 pub async fn extract_pack(pack_json: String) -> Result<PromptPack, String> {
-    serde_json::from_str(&pack_json)
-        .map_err(|e| format!("Invalid JSON: {}", e))
+    serde_json::from_str(&pack_json).map_err(|e| format!("Invalid JSON: {}", e))
 }
 
 fn compute_signing_data(pack: &PromptPack) -> AnyhowResult<Vec<u8>> {
@@ -198,22 +210,27 @@ fn compute_signing_data(pack: &PromptPack) -> AnyhowResult<Vec<u8>> {
 }
 
 #[tauri::command]
-pub async fn watch_packs_dir(path: String, state: tauri::State<'_, SharedState<AppConfig>>) -> Result<(), String> {
+pub async fn watch_packs_dir(
+    path: String,
+    state: tauri::State<'_, SharedState<AppConfig>>,
+) -> Result<(), String> {
     let _config = state.read().await;
     let path = PathBuf::from(path);
-    
+
     let (tx, mut rx) = tokio::sync::mpsc::channel(100);
-    
+
     let mut watcher = RecommendedWatcher::new(
         move |res: Result<Event, notify::Error>| {
             if let Ok(event) = res {
                 let _ = tx.blocking_send(event);
             }
         },
-        Config::default()
-    ).map_err(|e| format!("Failed to create watcher: {}", e))?;
+        Config::default(),
+    )
+    .map_err(|e| format!("Failed to create watcher: {}", e))?;
 
-    watcher.watch(&path, RecursiveMode::Recursive)
+    watcher
+        .watch(&path, RecursiveMode::Recursive)
         .map_err(|e| format!("Failed to watch directory: {}", e))?;
 
     // Spawn background task to handle events
@@ -222,7 +239,7 @@ pub async fn watch_packs_dir(path: String, state: tauri::State<'_, SharedState<A
             match event.kind {
                 EventKind::Create(_) | EventKind::Modify(_) => {
                     for path in event.paths {
-                        if path.extension().map_or(false, |ext| ext == "promptpack") {
+                        if path.extension().is_some_and(|ext| ext == "promptpack") {
                             // Trigger re-verification
                             println!("Pack changed: {:?}", path);
                         }
@@ -245,17 +262,52 @@ mod tests {
     fn sample(vars: usize) -> PromptPack {
         let now = Utc::now();
         let variables = (0..vars)
-            .map(|i| (format!("var{i}"), VariableSpec { r#type: "string".into(), description: "d".into(), required: true, default: None, enum_values: None }))
+            .map(|i| {
+                (
+                    format!("var{i}"),
+                    VariableSpec {
+                        r#type: "string".into(),
+                        description: "d".into(),
+                        required: true,
+                        default: None,
+                        enum_values: None,
+                    },
+                )
+            })
             .collect();
         PromptPack {
             metadata: PackMetadata {
-                id: String::new(), name: "Sample".into(), version: "1.0.0".into(), author: "me".into(),
-                author_pubkey: String::new(), description: "d".into(), tags: vec![], created_at: now,
-                updated_at: now, license: "MIT".into(), homepage: None, repository: None,
+                id: String::new(),
+                name: "Sample".into(),
+                version: "1.0.0".into(),
+                author: "me".into(),
+                author_pubkey: String::new(),
+                description: "d".into(),
+                tags: vec![],
+                created_at: now,
+                updated_at: now,
+                license: "MIT".into(),
+                homepage: None,
+                repository: None,
             },
-            prompt: PromptContent { system: "s".into(), user_template: "u".into(), few_shot: vec![], variables },
-            eval: EvalConfig { test_cases: vec![], metrics: vec![], judge_model: "m".into(), threshold: 0.5 },
-            signature: PackSignature { algorithm: "ed25519".into(), public_key: String::new(), signature: String::new(), signed_at: now },
+            prompt: PromptContent {
+                system: "s".into(),
+                user_template: "u".into(),
+                few_shot: vec![],
+                variables,
+            },
+            eval: EvalConfig {
+                test_cases: vec![],
+                metrics: vec![],
+                judge_model: "m".into(),
+                threshold: 0.5,
+            },
+            signature: PackSignature {
+                algorithm: "ed25519".into(),
+                public_key: String::new(),
+                signature: String::new(),
+                signed_at: now,
+            },
         }
     }
 

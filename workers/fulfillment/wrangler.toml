@@ -1,0 +1,17 @@
+name = "promptpack-fulfillment"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+REGISTRY_INDEX_URL = "https://earnerbaymalay.github.io/promptpack-index/index.json"
+R2_BUCKET_NAME = "promptpack-paid-packs"
+
+[[r2_buckets]]
+binding = "PACKS_BUCKET"
+bucket_name = "promptpack-paid-packs"
+
+# Create KV namespace via: wrangler kv namespace create LICENSES_KV
+# Then replace the placeholder id below before `wrangler deploy`.
+[[kv_namespaces]]
+binding = "LICENSES_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"

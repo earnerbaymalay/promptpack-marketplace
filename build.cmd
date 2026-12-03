@@ -15,21 +15,17 @@ set "NC=%ESC%[0m"
 echo %BLUE%[INFO]%NC% PromptPack Marketplace Build Script
 echo.
 
-REM Check prerequisites
-echo %BLUE%[INFO]%NC% Checking prerequisites...
+REM Self-locating: works from any checkout location, no sibling directories needed.
+cd /d "%~dp0"
+echo %BLUE%[INFO]%NC% Checking prerequisites (guided; offers to install anything missing)...
 where node >nul 2>nul
 if %errorlevel% neq 0 (
-    echo %RED%[ERROR]%NC% Node.js not found. Install from https://nodejs.org/
+    echo %RED%[ERROR]%NC% Node.js not found. Install from https://nodejs.org/ then re-run build.cmd
     exit /b 1
 )
-where npm >nul 2>nul
+node scripts\prereqs.mjs %*
 if %errorlevel% neq 0 (
-    echo %RED%[ERROR]%NC% npm not found.
-    exit /b 1
-)
-where cargo >nul 2>nul
-if %errorlevel% neq 0 (
-    echo %RED%[ERROR]%NC% Rust/Cargo not found. Install from https://rustup.rs/
+    echo %RED%[ERROR]%NC% Prerequisites not satisfied
     exit /b 1
 )
 echo %GREEN%[OK]%NC% Prerequisites satisfied
@@ -76,4 +72,4 @@ echo %GREEN%[OK]%NC% Tauri application built successfully
 echo.
 
 echo %GREEN%[SUCCESS]%NC% All builds completed!
-echo %BLUE%[INFO]%NC% Run 'npm run tauri dev' for development mode
+echo %BLUE%[INFO]%NC% Run 'npm run tauri dev' for development mode

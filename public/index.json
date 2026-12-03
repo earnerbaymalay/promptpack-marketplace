@@ -9,7 +9,7 @@
       "id": "1aaf83e7ae8567f5",
       "name": "API Design & OpenAPI Spec",
       "price_usd": 0.0,
-      "signature": "ed25519",
+      "signature": "4f6137d736a1d8965675a87ab00cc8e9bb60924a7a898d0c215f4b225005a006dda8a02ac5f57fe5d2548a6cca7550e64462f5a51df8bc9d1b1a42c4be432804",
       "tags": [
         "api",
         "openapi",
@@ -31,7 +31,7 @@
       "id": "04b2d58959bd0473",
       "name": "CI/CD Pipeline Generator",
       "price_usd": 0.0,
-      "signature": "ed25519",
+      "signature": "12729c84857c568068b9bc31a6291f3ccc07fe7c1c01b52b6f51bc901bc5fa0e8105f944bf8707891c1632c93ceb71d2a7c5f430f5d6b8335c750c376634010f",
       "tags": [
         "ci-cd",
         "github-actions",
@@ -53,7 +53,7 @@
       "id": "26762c8ae45d55fa",
       "name": "Code Review Expert",
       "price_usd": 0.0,
-      "signature": "ed25519",
+      "signature": "e2d8b3e7507ef2dc3ed1ddeecba5df33c7bd7b51b3dcee7054509b78973b09aff894e4e65ed64eee04fa0a84f73b2133f4453027aef8671a4c4ad447b10a700e",
       "tags": [
         "code-review",
         "security",
@@ -74,7 +74,7 @@
       "id": "a0e51f77a9631d02",
       "name": "Database Migration Planner",
       "price_usd": 0.0,
-      "signature": "ed25519",
+      "signature": "fca51580e734d3a8cb3adcaee35a7d8103186288c1af5da899013cf04ee235afa321a88a8b894ac1ec6a87f41258cc6bb4e90014a97347792e5f202ccc740405",
       "tags": [
         "database",
         "migration",
@@ -96,7 +96,7 @@
       "id": "d7bde17d80536322",
       "name": "Incident Response Playbook",
       "price_usd": 0.0,
-      "signature": "ed25519",
+      "signature": "5f58e1fef69d203b5aad62f440681d6c0539f303807a211d0cb04bf02596579aa0ebe4829833d1760fa3a49bb33594617e3b36a134c00a10749728643c6c0908",
       "tags": [
         "incident-response",
         "runbook",
@@ -113,11 +113,11 @@
       "author_pubkey": "26192987722e7b50b83063e767fe2e64d772d20bc1aaf89432229cfb87c35719",
       "created_at": "2026-11-23T10:00:00Z",
       "description": "Refactoring patterns, strangler fig, and incremental modernization strategies for legacy systems",
-      "download_url": "https://earnerbaymalay.github.io/promptpack-index/packs/legacy-modern.promptpack",
+      "download_url": "",
       "id": "477dc76230956dc0",
       "name": "Legacy Code Modernization",
       "price_usd": 19.99,
-      "signature": "ed25519",
+      "signature": "19b239fb6b2dde27e5e628c505e8177762401ffdeedafd24206959fab94f9d7a41a62759b26b5971ef4ef27a59658c30f423389bbe85def7a8dd20aa73558909",
       "tags": [
         "refactoring",
         "legacy",
@@ -138,7 +138,7 @@
       "id": "f79bc693f289613b",
       "name": "Rust Performance Optimization",
       "price_usd": 0.0,
-      "signature": "ed25519",
+      "signature": "66ab7525a4da012d3dfd4fd313df847470740e520d7a3d0ccca982b1ddf2a889559301b9bfea4668ac73281f9827d65c6dbeca9fd9e2043c7b65d1c1753c6901",
       "tags": [
         "rust",
         "performance",
@@ -156,11 +156,11 @@
       "author_pubkey": "26192987722e7b50b83063e767fe2e64d772d20bc1aaf89432229cfb87c35719",
       "created_at": "2026-11-22T10:00:00Z",
       "description": "OWASP Top 10, CWE mapping, and vulnerability assessment prompts for application security reviews",
-      "download_url": "https://earnerbaymalay.github.io/promptpack-index/packs/security-analysis.promptpack",
+      "download_url": "",
       "id": "4df1ecea35f1702d",
       "name": "Security Analysis Pack",
       "price_usd": 9.99,
-      "signature": "ed25519",
+      "signature": "08d8f2ff83fbb193503d9ae06b7e2c347c2adbf9b8bcbd443c47f4d57afcdc303f48b248d545292e31e5cb0f3ab3d947cd05eb3a6298a5f66930d52b1951be05",
       "tags": [
         "security",
         "pentest",
@@ -181,7 +181,7 @@
       "id": "e7c10f0837682282",
       "name": "Technical Writing Assistant",
       "price_usd": 0.0,
-      "signature": "ed25519",
+      "signature": "273bfe9735a5d05c234d603351b0db27a9c2fbae4c25b137459c0d4ba957ba0fdf62e82e1dc98e1b6c454472a76752ea5a6cb14317042c549d2634a7a5433e0d",
       "tags": [
         "writing",
         "documentation",
@@ -197,11 +197,11 @@
       "author_pubkey": "26192987722e7b50b83063e767fe2e64d772d20bc1aaf89432229cfb87c35719",
       "created_at": "2026-11-20T10:00:00Z",
       "description": "STRIDE, PASTA, and attack tree generation for system threat modeling with MITRE ATT&CK mapping",
-      "download_url": "https://earnerbaymalay.github.io/promptpack-index/packs/threat-modeling.promptpack",
+      "download_url": "",
       "id": "a02c7f838d901b4f",
       "name": "Threat Modeling Assistant",
       "price_usd": 14.99,
-      "signature": "ed25519",
+      "signature": "2a4b079ea556a08dafb76fa758d78c25a3a199c913f3e89ace90437a79329e43b8003d68e32e1042145eafc338d4c006742dd7f099b3d3f2e951352ed194fe0a",
       "tags": [
         "threat-modeling",
         "stride",
@@ -214,6 +214,6 @@
       "version": "1.0.0"
     }
   ],
-  "updated_at": "2026-11-28T01:19:23.146340100Z",
+  "updated_at": "2026-12-02T07:58:13Z",
   "version": 1
 }

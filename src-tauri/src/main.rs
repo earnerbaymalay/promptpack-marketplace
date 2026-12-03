@@ -31,8 +31,6 @@ pub fn run() {
             store::set_config,
             store::get_eval_history,
             store::get_installed_packs,
-            stripe::create_checkout_session,
-            stripe::handle_stripe_webhook,
             stripe::verify_download_token,
             stripe::download_pack_secure,
         ])

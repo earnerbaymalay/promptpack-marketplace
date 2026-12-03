@@ -1,5 +1,5 @@
-pub mod pack;
 pub mod eval;
+pub mod pack;
 pub mod registry;
 pub mod store;
 pub mod stripe;
@@ -9,14 +9,13 @@ use tokio::sync::RwLock;
 
 pub type SharedState<T> = Arc<RwLock<T>>;
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct AppConfig {
     pub ollama_url: String,
     pub default_model: String,
     pub temperature: f32,
     pub stripe_publishable_key: Option<String>,
-    pub stripe_secret_key: Option<String>,
-    pub stripe_webhook_secret: Option<String>,
+    pub fulfillment_api_url: Option<String>,
     pub registry_url: String,
 }
 
@@ -27,8 +26,7 @@ impl Default for AppConfig {
             default_model: "qwen2.5-coder:1.5b".into(),
             temperature: 0.1,
             stripe_publishable_key: None,
-            stripe_secret_key: None,
-            stripe_webhook_secret: None,
+            fulfillment_api_url: None,
             registry_url: "https://earnerbaymalay.github.io/promptpack-index/index.json".into(),
         }
     }

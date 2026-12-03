@@ -49,7 +49,10 @@ impl Args {
     }
 
     fn get(&self, name: &str) -> Option<&str> {
-        self.flags.iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str())
+        self.flags
+            .iter()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v.as_str())
     }
 
     fn key_path(&self) -> Result<PathBuf> {
@@ -79,7 +82,11 @@ fn run(raw: &[String]) -> Result<ExitCode> {
         "keygen" => {
             let path = args.key_path()?;
             if path.exists() {
-                return Err(format!("{} already exists; refusing to overwrite a creator key", path.display()).into());
+                return Err(format!(
+                    "{} already exists; refusing to overwrite a creator key",
+                    path.display()
+                )
+                .into());
             }
             let mut seed = [0u8; 32];
             getrandom(&mut seed)?;
@@ -88,10 +95,17 @@ fn run(raw: &[String]) -> Result<ExitCode> {
                 std::fs::create_dir_all(dir)?;
             }
             std::fs::write(&path, hex::encode(key.to_bytes()))?;
-            println!("wrote {}\npublic key: {}", path.display(), hex::encode(key.verifying_key().as_bytes()));
+            println!(
+                "wrote {}\npublic key: {}",
+                path.display(),
+                hex::encode(key.verifying_key().as_bytes())
+            );
             println!("Back this file up somewhere safe: anyone with it can sign packs as you.");
         }
-        "pubkey" => println!("{}", hex::encode(load_key(&args.key_path()?)?.verifying_key().as_bytes())),
+        "pubkey" => println!(
+            "{}",
+            hex::encode(load_key(&args.key_path()?)?.verifying_key().as_bytes())
+        ),
         "sign" => {
             let key = load_key(&args.key_path()?)?;
             for path in args.files()? {
@@ -104,7 +118,8 @@ fn run(raw: &[String]) -> Result<ExitCode> {
         "verify" => {
             let mut failed = 0;
             for path in args.files()? {
-                match read_pack(path).and_then(|p| pack::verify(&p).map(|_| p).map_err(Into::into)) {
+                match read_pack(path).and_then(|p| pack::verify(&p).map(|_| p).map_err(Into::into))
+                {
                     Ok(p) => println!("ok      {}  id {}", path.display(), p.metadata.id),
                     Err(e) => {
                         failed += 1;
@@ -118,7 +133,10 @@ fn run(raw: &[String]) -> Result<ExitCode> {
         }
         "index" => {
             let out = PathBuf::from(args.get("out").ok_or("--out is required")?);
-            let base = args.get("base-url").ok_or("--base-url is required")?.trim_end_matches('/');
+            let base = args
+                .get("base-url")
+                .ok_or("--base-url is required")?
+                .trim_end_matches('/');
             write_index(&out, base, args.files()?)?;
         }
         _ => return Err(USAGE.into()),
@@ -129,9 +147,15 @@ fn run(raw: &[String]) -> Result<ExitCode> {
 const USAGE: &str = "usage: sign-pack <keygen|pubkey|sign|verify|index> [--key PATH] [FILE...]";
 
 fn load_key(path: &Path) -> Result<SigningKey> {
-    let text = std::fs::read_to_string(path)
-        .map_err(|e| format!("cannot read key {}: {e} (run `sign-pack keygen` first)", path.display()))?;
-    let bytes: [u8; 32] = hex::decode(text.trim())?.try_into().map_err(|_| "key must be 32 bytes of hex")?;
+    let text = std::fs::read_to_string(path).map_err(|e| {
+        format!(
+            "cannot read key {}: {e} (run `sign-pack keygen` first)",
+            path.display()
+        )
+    })?;
+    let bytes: [u8; 32] = hex::decode(text.trim())?
+        .try_into()
+        .map_err(|_| "key must be 32 bytes of hex")?;
     Ok(SigningKey::from_bytes(&bytes))
 }
 
@@ -159,7 +183,10 @@ fn write_index(out: &Path, base_url: &str, files: &[PathBuf]) -> Result<()> {
     for path in files {
         let p = read_pack(path)?;
         pack::verify(&p).map_err(|e| format!("{}: {e}", path.display()))?;
-        let file = path.file_name().and_then(|f| f.to_str()).ok_or("bad file name")?;
+        let file = path
+            .file_name()
+            .and_then(|f| f.to_str())
+            .ok_or("bad file name")?;
         packs.push(serde_json::json!({
             "id": p.metadata.id,
             "name": p.metadata.name,
@@ -175,7 +202,8 @@ fn write_index(out: &Path, base_url: &str, files: &[PathBuf]) -> Result<()> {
             "updated_at": p.metadata.updated_at,
         }));
     }
-    let index = serde_json::json!({ "version": 1, "updated_at": chrono::Utc::now(), "packs": packs });
+    let index =
+        serde_json::json!({ "version": 1, "updated_at": chrono::Utc::now(), "packs": packs });
     std::fs::write(out, serde_json::to_string_pretty(&index)? + "\n")?;
     println!("wrote {} ({} packs)", out.display(), files.len());
     Ok(())

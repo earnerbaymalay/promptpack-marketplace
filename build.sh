@@ -16,10 +16,11 @@ log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 log_info "PromptPack Marketplace Build Script"
 echo
 
-log_info "Checking prerequisites..."
-command -v node >/dev/null 2>&1 || { log_error "Node.js not found"; exit 1; }
-command -v npm >/dev/null 2>&1 || { log_error "npm not found"; exit 1; }
-command -v cargo >/dev/null 2>&1 || { log_error "Rust/Cargo not found"; exit 1; }
+# Self-locating: works from any checkout location, no sibling directories needed.
+cd "$(dirname "${BASH_SOURCE[0]}")"
+log_info "Checking prerequisites (guided; offers to install anything missing)..."
+command -v node >/dev/null 2>&1 || { log_error "Node.js not found. Install from https://nodejs.org/ then re-run ./build.sh"; exit 1; }
+node scripts/prereqs.mjs "$@" || { log_error "Prerequisites not satisfied"; exit 1; }
 log_success "Prerequisites satisfied"
 echo
 
