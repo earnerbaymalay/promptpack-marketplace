@@ -30,7 +30,7 @@ ollama-client = { git = "https://github.com/earnerbaymalay/palexus-shared", rev 
 palexus-brain-schema = { git = "https://github.com/earnerbaymalay/palexus-shared", rev = "dec71bac8c524c5d1b040414b2e8f3e6bb956f74" }
 hex = "0.4"
 uuid = { version = "1.8", features = ["v4", "v7", "serde", "fast-rng"] }
-base64 = "0.22"
+base64 = "0.23"
 chrono = { version = "0.4", features = ["serde"] }
 anyhow = "1.0"
 thiserror = "1.0"
