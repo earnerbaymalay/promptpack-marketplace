@@ -24,7 +24,7 @@ tokio = { version = "1.38", features = ["full"] }
 reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
 ed25519-dalek = "2.0"
 sha2 = "0.10"
-getrandom = "0.2"
+getrandom = "0.4"
 # Shared crates from palexus-shared repo (published separately for standalone CI)
 ollama-client = { git = "https://github.com/earnerbaymalay/palexus-shared", rev = "dec71bac8c524c5d1b040414b2e8f3e6bb956f74" }
 palexus-brain-schema = { git = "https://github.com/earnerbaymalay/palexus-shared", rev = "dec71bac8c524c5d1b040414b2e8f3e6bb956f74" }
