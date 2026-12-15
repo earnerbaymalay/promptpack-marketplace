@@ -130,7 +130,7 @@ fn subtle_equals(a: &str, b: &str) -> bool {
 }
 
 fn generate_download_token(session_id: &str, pack_id: &str) -> String {
-    use hmac::{Hmac, Mac};
+    use hmac::{Hmac, KeyInit, Mac};
     use sha2::Sha256;
 
     let secret = std::env::var("STRIPE_DOWNLOAD_SECRET")
