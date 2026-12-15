@@ -211,5 +211,5 @@ fn write_index(out: &Path, base_url: &str, files: &[PathBuf]) -> Result<()> {
 
 /// Key material straight from the OS CSPRNG.
 fn getrandom(buf: &mut [u8]) -> Result<()> {
-    getrandom::getrandom(buf).map_err(|e| format!("OS randomness unavailable: {e}").into())
+    getrandom::fill(buf).map_err(|e| format!("OS randomness unavailable: {e}").into())
 }
